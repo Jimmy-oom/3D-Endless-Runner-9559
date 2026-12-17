@@ -1,0 +1,2995 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SPACE MISSION 3 : ภารกิจพิชิตจักรวาลนักพัฒนาแอป</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Prompt & Sarabun for clean Thai typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Tone.js for procedural sci-fi sound effects without external audio URLs -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <style>
+        :root {
+            --bg-space: #050816;
+            --neon-cyan: #00f3ff;
+            --neon-purple: #b537f2;
+            --neon-blue: #3b82f6;
+        }
+        body {
+            font-family: 'Prompt', sans-serif;
+            background-color: var(--bg-space);
+            color: #f8fafc;
+            overflow-x: hidden;
+            margin: 0;
+        }
+        .font-orbitron {
+            font-family: 'Orbitron', 'Prompt', sans-serif;
+        }
+        /* Animated Starfield Background */
+        #starfield-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            pointer-events: none;
+        }
+        /* Glassmorphism Space Panels */
+        .space-panel {
+            background: rgba(15, 23, 42, 0.78);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(56, 189, 248, 0.25);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45), inset 0 0 20px rgba(56, 189, 248, 0.05);
+        }
+        .neon-border-cyan {
+            border: 1px solid rgba(0, 243, 255, 0.5);
+            box-shadow: 0 0 15px rgba(0, 243, 255, 0.2);
+        }
+        .neon-border-purple {
+            border: 1px solid rgba(181, 55, 242, 0.5);
+            box-shadow: 0 0 15px rgba(181, 55, 242, 0.2);
+        }
+        /* Floating Animation */
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+        .animate-float {
+            animation: float 4s ease-in-out infinite;
+        }
+        @keyframes pulseGlow {
+            0%, 100% { box-shadow: 0 0 12px rgba(0, 243, 255, 0.4); }
+            50% { box-shadow: 0 0 25px rgba(0, 243, 255, 0.8); }
+        }
+        .btn-glow {
+            animation: pulseGlow 2.5s infinite;
+        }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f172a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #0284c7;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-cyan-500 selection:text-slate-950">
+
+    <!-- Background Animated Canvas -->
+    <canvas id="starfield-canvas"></canvas>
+
+    <!-- Top Navigation Bar -->
+    <header class="sticky top-0 z-40 space-panel border-b border-cyan-500/30 px-4 py-3">
+        <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+            <!-- Brand Logo -->
+            <div class="flex items-center gap-3 cursor-pointer" onclick="app.navigate('welcome')">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-400 to-purple-600 flex items-center justify-center shadow-lg shadow-cyan-500/30">
+                    <!-- Rocket SVG Icon -->
+                    <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="font-orbitron font-bold text-base sm:text-lg tracking-wider bg-gradient-to-r from-cyan-300 via-blue-300 to-purple-400 bg-clip-text text-transparent">
+                        SPACE MISSION 3
+                    </h1>
+                    <p class="text-[11px] sm:text-xs text-slate-300">วิทยาการคำนวณ ม.3 : การพัฒนาแอปพลิเคชัน</p>
+                </div>
+            </div>
+
+            <!-- Student Status Pill (Visible when logged in) -->
+            <div id="nav-student-stats" class="hidden flex-wrap items-center gap-2 sm:gap-4 text-xs sm:text-sm bg-slate-900/80 px-3 py-1.5 rounded-full border border-slate-700">
+                <span class="text-cyan-300 font-medium" id="nav-player-name">นักบิน: -</span>
+                <span id="nav-timer-pill" class="hidden items-center gap-1 px-2.5 py-0.5 rounded-full bg-rose-950/90 text-rose-300 border border-rose-500/50 font-orbitron font-bold text-xs animate-pulse" title="เวลาที่เหลือในการทำภารกิจ">
+                    ⏱️ <span id="nav-timer-text">25:00</span>
+                </span>
+                <span class="text-slate-500">|</span>
+                <span class="flex items-center gap-1 text-amber-400 font-semibold" title="คะแนนรวม">
+                    ⚡ <span id="nav-score">0</span>
+                </span>
+                <span class="flex items-center gap-1 text-yellow-300 font-semibold" title="ดาวที่ได้รับ">
+                    ⭐ <span id="nav-stars">0</span>/15
+                </span>
+                <span class="hidden md:inline-block px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-300 border border-purple-500/40 text-xs" id="nav-rank">
+                    ระดับ: นักฝึกหัดอวกาศ
+                </span>
+            </div>
+
+            <!-- Utility Controls -->
+            <div class="flex items-center gap-2">
+                <button onclick="app.openModal('lesson-guide-modal')" class="p-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-cyan-300 border border-slate-700 text-xs sm:text-sm transition" title="คู่มือและแผนการสอน">
+                    📘 <span class="hidden sm:inline">คู่มือ/แผนการสอน</span>
+                </button>
+                <button id="sound-toggle-btn" onclick="soundEngine.toggle()" class="p-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-emerald-400 border border-slate-700 text-xs sm:text-sm transition" title="เปิด/ปิดเสียง">
+                    🔊 <span class="hidden sm:inline" id="sound-label">เปิดเสียง</span>
+                </button>
+                <button onclick="app.navigate('teacher-login')" class="p-2.5 rounded-xl bg-purple-900/50 hover:bg-purple-800/70 text-purple-200 border border-purple-500/40 text-xs sm:text-sm transition" title="สำหรับครูผู้สอน">
+                    👨‍🏫 <span class="hidden sm:inline">ระบบครู</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main id="app-container" class="flex-grow max-w-7xl w-full mx-auto px-4 py-6 sm:py-8">
+        <!-- Dynamic Views Rendered Here -->
+    </main>
+
+    <!-- Custom Notification Toast / Message Box (No alert() used) -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- Reusable Modal Overlay -->
+    <div id="modal-overlay" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4 overflow-y-auto">
+        <div id="modal-content" class="space-panel rounded-2xl max-w-2xl w-full p-6 border border-cyan-400/40 shadow-2xl relative my-8">
+            <!-- Modal content injected via JS -->
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="space-panel border-t border-slate-800 py-4 px-4 text-center text-xs text-slate-400 mt-auto">
+        <div class="max-w-7xl mx-auto flex flex-col sm:flex-row justify-between items-center gap-2">
+            <p>สื่อการเรียนรู้รายวิชาวิทยาการคำนวณ ชั้นมัธยมศึกษาปีที่ 3 (ตัวชี้วัด ว 4.2 ม.3/1)</p>
+            <p id="db-connection-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-900 border border-slate-700 text-slate-300">
+                <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span> กำลังตรวจสอบระบบฐานข้อมูล...
+            </p>
+        </div>
+    </footer>
+
+    <!-- Application Script with Firebase Integration -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, getDoc, getDocs, collection, onSnapshot, updateDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // =========================================================================
+        // 1. SOUND ENGINE (Web Audio / Tone.js Procedural Synthesizer)
+        // =========================================================================
+        class SoundEngine {
+            constructor() {
+                this.enabled = true;
+                this.initialized = false;
+            }
+            async init() {
+                if (this.initialized) return;
+                try {
+                    await Tone.start();
+                    this.synth = new Tone.PolySynth(Tone.Synth).toDestination();
+                    this.synth.volume.value = -12;
+                    this.initialized = true;
+                } catch (e) {
+                    console.warn("Audio init deferred until user interaction");
+                }
+            }
+            toggle() {
+                this.enabled = !this.enabled;
+                const btn = document.getElementById('sound-toggle-btn');
+                const label = document.getElementById('sound-label');
+                if (this.enabled) {
+                    btn.innerHTML = `🔊 <span class="hidden sm:inline" id="sound-label">เปิดเสียง</span>`;
+                    btn.classList.replace('text-slate-400', 'text-emerald-400');
+                    this.playClick();
+                } else {
+                    btn.innerHTML = `🔇 <span class="hidden sm:inline" id="sound-label">ปิดเสียง</span>`;
+                    btn.classList.replace('text-emerald-400', 'text-slate-400');
+                }
+            }
+            async playClick() {
+                if (!this.enabled) return;
+                await this.init();
+                if (this.synth) this.synth.triggerAttackRelease("C6", "32n");
+            }
+            async playSuccess() {
+                if (!this.enabled) return;
+                await this.init();
+                if (this.synth) {
+                    const now = Tone.now();
+                    this.synth.triggerAttackRelease("C5", "16n", now);
+                    this.synth.triggerAttackRelease("E5", "16n", now + 0.08);
+                    this.synth.triggerAttackRelease("G5", "16n", now + 0.16);
+                    this.synth.triggerAttackRelease("C6", "8n", now + 0.24);
+                }
+            }
+            async playError() {
+                if (!this.enabled) return;
+                await this.init();
+                if (this.synth) {
+                    const now = Tone.now();
+                    this.synth.triggerAttackRelease("E3", "16n", now);
+                    this.synth.triggerAttackRelease("C3", "8n", now + 0.12);
+                }
+            }
+            async playMissionComplete() {
+                if (!this.enabled) return;
+                await this.init();
+                if (this.synth) {
+                    const now = Tone.now();
+                    ["C5", "E5", "G5", "B5", "C6"].forEach((note, idx) => {
+                        this.synth.triggerAttackRelease(note, "16n", now + idx * 0.1);
+                    });
+                }
+            }
+        }
+        window.soundEngine = new SoundEngine();
+
+        // =========================================================================
+        // 2. CURRICULUM CONTENT & QUESTION BANK (32+ Questions across Pre/Post & 5 Planets)
+        // =========================================================================
+        const DEFAULT_CURRICULUM = {
+            preTest: [
+                {
+                    id: "pre1",
+                    question: "ข้อใดให้ความหมายของ 'การพัฒนาแอปพลิเคชัน' ได้ถูกต้องที่สุด?",
+                    options: [
+                        "กระบวนการสร้างซอฟต์แวร์เพื่อแก้ปัญหาหรืออำนวยความสะดวกให้ผู้ใช้งานอย่างเป็นระบบ",
+                        "การซ่อมแซมฮาร์ดแวร์คอมพิวเตอร์และสมาร์ตโฟนให้กลับมาใช้งานได้",
+                        "การออกแบบโปสเตอร์โฆษณาสินค้าด้วยโปรแกรมตกแต่งภาพเพียงอย่างเดียว",
+                        "การติดตั้งระบบเครือข่ายอินเทอร์เน็ตความเร็วสูงภายในโรงเรียน"
+                    ],
+                    correctIndex: 0,
+                    explanation: "การพัฒนาแอปพลิเคชันคือกระบวนการวิเคราะห์ ออกแบบ สร้าง และทดสอบซอฟต์แวร์อย่างเป็นระบบเพื่อตอบโจทย์และแก้ปัญหาของผู้ใช้"
+                },
+                {
+                    id: "pre2",
+                    question: "ขั้นตอนแรกสุดที่นักพัฒนาแอปพลิเคชันควรทำก่อนลงมือเขียนโปรแกรมคืออะไร?",
+                    options: [
+                        "ศึกษาปัญหาและความต้องการของผู้ใช้งาน (Problem & Requirement Analysis)",
+                        "เผยแพร่แอปพลิเคชันลงในร้านค้าออนไลน์ทันที",
+                        "เลือกสีปุ่มกดและตกแต่งภาพพื้นหลังให้สวยงาม",
+                        "จัดทำคู่มือการใช้งานสำหรับผู้ดูแลระบบ"
+                    ],
+                    correctIndex: 0,
+                    explanation: "ต้องเข้าใจปัญหาและกลุ่มผู้ใช้งานให้ชัดเจนก่อน จึงจะกำหนดขอบเขตและออกแบบแอปพลิเคชันได้ตรงจุด"
+                },
+                {
+                    id: "pre3",
+                    question: "การกำหนด 'ขอบเขตของแอปพลิเคชัน' (Scope) มีประโยชน์อย่างไร?",
+                    options: [
+                        "ทำให้ทราบว่าแอปพลิเคชันทำอะไรได้บ้าง และป้องกันงานบานปลายเกินเวลา",
+                        "ทำให้แอปพลิเคชันมีขนาดไฟล์ใหญ่ที่สุดเท่าที่จะทำได้",
+                        "ช่วยให้ไม่ต้องทดสอบข้อผิดพลาดของโปรแกรมก่อนส่งงาน",
+                        "บังคับให้ผู้ใช้งานทุกคนต้องซื้ออุปกรณ์รุ่นใหม่ล่าสุด"
+                    ],
+                    correctIndex: 0,
+                    explanation: "ขอบเขตช่วยระบุฟีเจอร์หลักและข้อจำกัดอย่างชัดเจน ทำให้วางแผนพัฒนาได้เสร็จตามเป้าหมายและเวลา"
+                },
+                {
+                    id: "pre4",
+                    question: "ส่วนติดต่อผู้ใช้งาน (User Interface : UI) หมายถึงข้อใด?",
+                    options: [
+                        "หน้าจอ ปุ่มกด เมนู และองค์ประกอบที่ผู้ใช้มองเห็นและโต้ตอบกับแอปพลิเคชัน",
+                        "สายไฟและแผงวงจรที่เชื่อมต่ออยู่ภายในเครื่องเซิร์ฟเวอร์",
+                        "รหัสผ่านของผู้ดูแลระบบฐานข้อมูลหลังบ้าน",
+                        "กฎหมายลิขสิทธิ์และข้อตกลงการใช้งานซอฟต์แวร์"
+                    ],
+                    correctIndex: 0,
+                    explanation: "UI คือส่วนหน้าจอที่เชื่อมระหว่างผู้ใช้งานกับระบบ เช่น ปุ่ม เมนู ช่องกรอกข้อมูล และหน้าจอแสดงผล"
+                },
+                {
+                    id: "pre5",
+                    question: "สัญลักษณ์รูปสี่เหลี่ยมขนมเปียกปูน (Diamond) ในผังงาน (Flowchart) ใช้แทนการทำงานใด?",
+                    options: [
+                        "การตัดสินใจหรือตรวจสอบเงื่อนไข (Decision)",
+                        "จุดเริ่มต้นหรือจุดสิ้นสุดของโปรแกรม (Terminator)",
+                        "การประมวลผลหรือคำนวณทางคณิตศาสตร์ (Process)",
+                        "การแสดงผลข้อมูลออกทางหน้าจอ (Display)"
+                    ],
+                    correctIndex: 0,
+                    explanation: "รูปสี่เหลี่ยมขนมเปียกปูนใช้ตรวจสอบเงื่อนไขที่มีทางเลือก จริง (Yes) หรือ เท็จ (No)"
+                },
+                {
+                    id: "pre6",
+                    question: "เหตุใดทีมพัฒนาแอปพลิเคชันจึงต้องแบ่งงานออกเป็นส่วนย่อย (Task Breakdown)?",
+                    options: [
+                        "ช่วยให้มอบหมายหน้าที่ได้ชัดเจน ทำงานควบคู่กันได้ และติดตามความคืบหน้าได้ง่าย",
+                        "เพื่อให้มีจำนวนเอกสารรายงานมากขึ้นโดยไม่จำเป็น",
+                        "เพื่อหลีกเลี่ยงการสื่อสารกันระหว่างสมาชิกในทีม",
+                        "เพื่อให้แต่ละคนเขียนโปรแกรมคนละเรื่องที่ไม่เกี่ยวข้องกัน"
+                    ],
+                    correctIndex: 0,
+                    explanation: "การแตกงานใหญ่เป็นงานย่อยทำให้ประเมินเวลา แบ่งหน้าที่ และตรวจสอบความก้าวหน้าได้อย่างมีประสิทธิภาพ"
+                },
+                {
+                    id: "pre7",
+                    question: "เครื่องมือใดเหมาะสมที่สุดสำหรับวางแผนและติดตามสถานะงาน (เช่น งานที่ต้องทำ / กำลังทำ / เสร็จแล้ว)?",
+                    options: [
+                        "กระดานคัมบัง (Kanban Board) เช่น Trello หรือตารางติดตามงาน",
+                        "โปรแกรมแต่งภาพระดับมืออาชีพ เช่น Adobe Photoshop",
+                        "เครื่องเล่นไฟล์เสียงและตัดต่อวิดีโอ",
+                        "โปรแกรมสแกนไวรัสและล้างไฟล์ขยะ"
+                    ],
+                    correctIndex: 0,
+                    explanation: "Kanban Board ช่วยจัดกลุ่มงานตามสถานะ To Do, Doing, Done ทำให้เห็นภาพรวมความคืบหน้าของทีมได้ทันที"
+                },
+                {
+                    id: "pre8",
+                    question: "กระบวนการค้นหาและแก้ไขข้อผิดพลาดของโปรแกรมเรียกว่าอะไร?",
+                    options: [
+                        "การดีบัก (Debugging)",
+                        "การเข้ารหัสลับ (Encryption)",
+                        "การบีบอัดข้อมูล (Compression)",
+                        "การสำรองข้อมูล (Backup)"
+                    ],
+                    correctIndex: 0,
+                    explanation: "Debugging คือขั้นตอนตรวจสอบสาเหตุของข้อผิดพลาด (Bug) และแก้ไขให้โปรแกรมทำงานได้ถูกต้อง"
+                },
+                {
+                    id: "pre9",
+                    question: "หากผู้ใช้ไม่กรอกชื่อในช่องลงทะเบียน แต่ระบบยอมให้บันทึกข้อมูลว่างเปล่าได้ ควรแก้ไขอย่างไร?",
+                    options: [
+                        "เพิ่มการตรวจสอบความถูกต้องของข้อมูล (Input Validation) แจ้งเตือนให้กรอกข้อมูลให้ครบก่อนบันทึก",
+                        "ลบปุ่มลงทะเบียนออกจากหน้าจอเพื่อไม่ให้มีใครกดได้",
+                        "เปลี่ยนสีพื้นหลังของแอปพลิเคชันให้เข้มขึ้น",
+                        "ปล่อยไว้เช่นนั้นเพราะไม่ใช่ปัญหาสำคัญ"
+                    ],
+                    correctIndex: 0,
+                    explanation: "Input Validation เป็นกลไกสำคัญในการป้องกันข้อมูลขยะหรือข้อมูลไม่สมบูรณ์เข้าสู่ระบบ"
+                },
+                {
+                    id: "pre10",
+                    question: "ข้อใดเรียงลำดับขั้นตอนการพัฒนาแอปพลิเคชันได้ถูกต้องตามหลักการ?",
+                    options: [
+                        "ศึกษาปัญหา → ออกแบบ → พัฒนาและวางแผน → ทดสอบและปรับปรุง",
+                        "ทดสอบและปรับปรุง → พัฒนา → ออกแบบ → ศึกษาปัญหา",
+                        "ออกแบบ → ทดสอบ → ศึกษาปัญหา → พัฒนา",
+                        "พัฒนา → ศึกษาปัญหา → ทดสอบ → ออกแบบ"
+                    ],
+                    correctIndex: 0,
+                    explanation: "วงจรการพัฒนาเริ่มจากการวิเคราะห์ปัญหา ออกแบบแนวทาง ลงมือพัฒนา และทดสอบแก้ไขข้อผิดพลาด"
+                }
+            ],
+            postTest: [
+                {
+                    id: "post1",
+                    question: "นักเรียนพบปัญหา 'อาหารกลางวันในโรงอาหารเหลือทิ้งจำนวนมากเพราะนักเรียนไม่ทราบเมนูประจำวัน' หากจะพัฒนาแอปแก้ปัญหา ข้อมูลใดจำเป็นที่สุด?",
+                    options: [
+                        "รายการอาหารประจำวัน จำนวนที่เตรียม และระบบสำรวจความต้องการล่วงหน้าของนักเรียน",
+                        "หมายเลขบัตรประชาชนและประวัติการรักษาพยาบาลของนักเรียนทุกคน",
+                        "ราคาน้ำมันเชื้อเพลิงและตารางเที่ยวบินระหว่างประเทศ",
+                        "รายชื่อภาพยนตร์ยอดนิยมประจำสัปดาห์"
+                    ],
+                    correctIndex: 0,
+                    explanation: "ข้อมูลต้องสอดคล้องกับปัญหาและวัตถุประสงค์ของแอปพลิเคชัน คือ การวางแผนปริมาณอาหารให้ตรงกับความต้องการ"
+                },
+                {
+                    id: "post2",
+                    question: "การออกแบบ UX (User Experience) ที่ดีคำนึงถึงสิ่งใดเป็นสำคัญ?",
+                    options: [
+                        "ความสะดวก ใช้งานง่าย ไม่ซับซ้อน และทำให้ผู้ใช้บรรลุเป้าหมายได้อย่างรวดเร็ว",
+                        "ใส่แอนิเมชันกระพริบตลอดเวลาและใช้ตัวอักษรขนาดเล็กมาก",
+                        "ซ่อนปุ่มย้อนกลับไว้ในเมนูย่อยหลายชั้น",
+                        "บังคับให้ผู้ใช้ดูโฆษณา 5 นาทีก่อนกดปุ่มหลัก"
+                    ],
+                    correctIndex: 0,
+                    explanation: "UX มุ่งเน้นประสบการณ์ที่ดีและความพึงพอใจของผู้ใช้ในการใช้งานแอปพลิเคชันอย่างราบรื่น"
+                },
+                {
+                    id: "post3",
+                    question: "ในผังงาน (Flowchart) ของแอปแจ้งเตือนภัยพิบัติ หากตรวจพบ 'ระดับน้ำเกินเกณฑ์อันตราย = จริง' ควรเชื่อมต่อกับขั้นตอนใด?",
+                    options: [
+                        "ส่งการแจ้งเตือนฉุกเฉินไปยังสมาร์ตโฟนของประชาชนในพื้นที่ทันที",
+                        "ปิดระบบเซิร์ฟเวอร์เพื่อประหยัดพลังงาน",
+                        "ลบข้อมูลระดับน้ำย้อนหลังทั้งหมดทิ้ง",
+                        "แสดงข้อความว่า 'สภาพอากาศปกติ'"
+                    ],
+                    correctIndex: 0,
+                    explanation: "เมื่อเงื่อนไขอันตรายเป็นจริง ระบบต้องดำเนินการแจ้งเตือนเพื่อความปลอดภัยของผู้ใช้งาน"
+                },
+                {
+                    id: "post4",
+                    question: "กลุ่มพัฒนาแอปของนักเรียนมีเวลา 2 สัปดาห์ในการสร้างแอป 'บันทึกรายรับ-รายจ่าย' ควรวางแผนอย่างไรจึงจะเหมาะสมที่สุด?",
+                    options: [
+                        "แบ่งงานเป็นสัปดาห์ที่ 1 วิเคราะห์และออกแบบ UI สัปดาห์ที่ 2 พัฒนาโค้ด ทดสอบ และแก้ไข",
+                        "รอจนถึงคืนก่อนวันส่งงานแล้วค่อยเริ่มประชุมแบ่งหน้าที่",
+                        "ใช้เวลาทั้งหมด 13 วันในการเลือกโลโก้ และเขียนโค้ดในชั่วโมงสุดท้าย",
+                        "ให้สมาชิกเพียง 1 คนทำทุกอย่างคนเดียวโดยไม่แบ่งงาน"
+                    ],
+                    correctIndex: 0,
+                    explanation: "การแบ่งกรอบเวลา (Timeline) ตามขั้นตอน SDLC ช่วยให้งานเสร็จสมบูรณ์และมีเวลาทดสอบระบบ"
+                },
+                {
+                    id: "post5",
+                    question: "เมื่อทดสอบแอปคำนวณค่าไฟฟ้า พบว่าใส่หน่วยไฟฟ้า 100 หน่วย แต่ระบบคำนวณเงินออกมาเป็นค่าติดลบ (-400 บาท) จัดเป็นข้อผิดพลาดประเภทใด?",
+                    options: [
+                        "ข้อผิดพลาดทางตรรกะหรือสูตรคำนวณ (Logic Error)",
+                        "ข้อผิดพลาดจากหน้าจอสมาร์ตโฟนแตก",
+                        "ข้อผิดพลาดจากสายชาร์จแบตเตอรี่เสื่อม",
+                        "ข้อผิดพลาดจากการตั้งชื่อไฟล์รูปภาพ"
+                    ],
+                    correctIndex: 0,
+                    explanation: "โปรแกรมทำงานได้ไม่ค้าง แต่ให้ผลลัพธ์ผิดความจริง เกิดจากสูตรหรือเงื่อนไขทางตรรกะผิดพลาด"
+                },
+                {
+                    id: "post6",
+                    question: "เหตุใดจึงควรให้ 'ตัวแทนกลุ่มผู้ใช้งานจริง' ร่วมทดสอบแอปพลิเคชันก่อนเปิดใช้งานจริง?",
+                    options: [
+                        "เพื่อรับฟังข้อเสนอแนะและพบปัญหาการใช้งานจริงที่ผู้พัฒนาอาจมองข้าม",
+                        "เพื่อให้ผู้ใช้งานช่วยเขียนโค้ดโปรแกรมใหม่ทั้งหมด",
+                        "เพื่อลดจำนวนสมาชิกในทีมพัฒนา",
+                        "เพื่อไม่ต้องรับผิดชอบหากเกิดข้อผิดพลาดภายหลัง"
+                    ],
+                    correctIndex: 0,
+                    explanation: "User Testing ช่วยสะท้อนมุมมองผู้ใช้จริง ทำให้ปรับปรุงแอปได้ตรงความต้องการมากที่สุด"
+                },
+                {
+                    id: "post7",
+                    question: "ข้อใดคือตัวอย่างการบูรณาการ 'วิทยาการคำนวณ' ร่วมกับ 'วิชาวิทยาศาสตร์และสิ่งแวดล้อม' อย่างสร้างสรรค์?",
+                    options: [
+                        "แอปคำนวณคาร์บอนฟุตพริ้นท์และแนะนำวิธีลดขยะพลาสติกในโรงเรียน",
+                        "แอปสุ่มตัวเลขเพื่อทายผลสลากกินแบ่ง",
+                        "แอปเปลี่ยนเสียงพูดให้เป็นเสียงหุ่นยนต์เพื่อความบันเทิง",
+                        "แอปนับจำนวนครั้งที่กดปุ่มหน้าจอเล่น"
+                    ],
+                    correctIndex: 0,
+                    explanation: "สอดคล้องกับตัวชี้วัด ว 4.2 ม.3/1 ที่เน้นการพัฒนาแอปพลิเคชันบูรณาการกับวิชาอื่นเพื่อแก้ปัญหาอย่างสร้างสรรค์"
+                },
+                {
+                    id: "post8",
+                    question: "ในระยะเริ่มต้นของการพัฒนาแอปพลิเคชัน หากงบประมาณและเวลามีจำกัด ควรสร้างสิ่งใดก่อน?",
+                    options: [
+                        "ต้นแบบแอปพลิเคชัน (Prototype) ที่แสดงหน้าจอและการทำงานหลักเพื่อทดสอบแนวคิด",
+                        "ระบบรองรับผู้ใช้งานพร้อมกัน 100 ล้านคนทั่วโลก",
+                        "สำนักงานใหญ่และศูนย์บริการลูกค้า 24 ชั่วโมง",
+                        "โฆษณาทางโทรทัศน์ทุกช่อง"
+                    ],
+                    correctIndex: 0,
+                    explanation: "Prototype ช่วยจำลองการทำงานและหน้าจอแอปได้รวดเร็ว ประหยัดเวลา และปรับแก้ได้ง่ายก่อนพัฒนาเต็มรูปแบบ"
+                },
+                {
+                    id: "post9",
+                    question: "เมื่อตรวจสอบพบว่า 'ปุ่มบันทึกข้อมูล' กดแล้วไม่มีการตอบสนองใด ๆ ควรตรวจสอบจุดใดเป็นอันดับแรก?",
+                    options: [
+                        "ตรวจสอบคำสั่งเหตุการณ์ (Event Handler) และฟังก์ชันที่ผูกไว้กับปุ่มนั้น",
+                        "เปลี่ยนยี่ห้อของเมาส์และคีย์บอร์ดใหม่",
+                        "ลบแอปพลิเคชันทิ้งแล้วเริ่มออกแบบโลโก้ใหม่",
+                        "เพิ่มขนาดตัวอักษรในหน้าแรกให้ใหญ่ขึ้น"
+                    ],
+                    correctIndex: 0,
+                    explanation: "ปุ่มกดไม่ทำงานมักเกิดจากการไม่ผูก Event Click หรือชื่อฟังก์ชันในโค้ดไม่ตรงกัน"
+                },
+                {
+                    id: "post10",
+                    question: "คุณลักษณะสำคัญที่สุดของ 'นักพัฒนาแอปพลิเคชันที่ดี' ในยุคดิจิทัลคือข้อใด?",
+                    options: [
+                        "คิดวิเคราะห์เป็นระบบ เข้าใจผู้ใช้งาน ทำงานร่วมกับผู้อื่นได้ และพัฒนาปรับปรุงอย่างต่อเนื่อง",
+                        "เขียนโค้ดได้เร็วที่สุดโดยไม่สนใจว่าผู้ใช้จะใช้งานได้หรือไม่",
+                        "คัดลอกผลงานของผู้อื่นมาส่งโดยไม่ศึกษาหลักการ",
+                        "ทำงานคนเดียวโดยไม่รับฟังความคิดเห็นของสมาชิกในทีม"
+                    ],
+                    correctIndex: 0,
+                    explanation: "การพัฒนาแอปยุคใหม่ต้องผสานทั้งทักษะการคิดเชิงคำนวณ ความเข้าใจมนุษย์ (Empathy) และการทำงานเป็นทีม"
+                }
+            ],
+            planets: [
+                {
+                    id: 1,
+                    code: "PROBLEM PLANET",
+                    thaiTitle: "ดาววิเคราะห์ปัญหาและความต้องการ",
+                    subtitle: "ภารกิจที่ 1 : ค้นหาต้นตอปัญหาของสถานีอวกาศ",
+                    color: "from-cyan-400 to-blue-600",
+                    badgeName: "นักวิเคราะห์ปัญหาจักรวาล",
+                    badgeIcon: "🔍",
+                    lesson: {
+                        title: "บทเรียนที่ 1 : การวิเคราะห์ปัญหาและความต้องการ (Problem & Requirement Analysis)",
+                        summary: "ก่อนสร้างแอปพลิเคชันใด ๆ นักพัฒนาต้องเข้าใจ 'ปัญหาที่แท้จริง' และ 'ความต้องการของผู้ใช้' ให้ชัดเจน เพื่อไม่ให้สร้างแอปที่ไม่มีคนใช้งาน",
+                        keyPoints: [
+                            "1. การระบุปัญหา (Problem Identification): แยกแยะระหว่าง 'อาการของปัญหา' กับ 'สาเหตุที่แท้จริง'",
+                            "2. กลุ่มเป้าหมาย (Target Users): ใครคือผู้ใช้งานหลัก? อายุเท่าไร? ใช้งานในสถานการณ์ใด?",
+                            "3. ความต้องการของระบบ (Requirements): แอปต้องทำอะไรได้บ้าง (Functional) และต้องการข้อมูลนำเข้า (Input) อะไรบ้าง",
+                            "4. ขอบเขตของแอป (Scope): กำหนดสิ่งที่แอปทำได้และไม่ทำ เพื่อให้งานเสร็จตามเวลา"
+                        ],
+                        realWorldExample: "ตัวอย่างใกล้ตัว: นักเรียนลืมทำการบ้านบ่อย -> แอปแจ้งเตือนตารางส่งงาน (Input: ชื่อวิชา, วันส่ง | Output: การแจ้งเตือนก่อนถึงกำหนด)"
+                    },
+                    hint: "คำใบ้จากผู้ช่วยอวกาศ: ลองถามตัวเองว่า 'ใครเดือดร้อน?' 'เขามีปัญหาอะไร?' และ 'แอปต้องรับข้อมูลอะไรไปประมวลผล?' อย่าเลือกฟีเจอร์ที่ไม่เกี่ยวกับปัญหา!",
+                    activities: [
+                        {
+                            type: "mcq",
+                            difficulty: "ง่าย",
+                            points: 20,
+                            question: "สถานการณ์: สถานีอวกาศ Alpha มีอาหารสำรองเน่าเสียจำนวนมาก เพราะเจ้าหน้าที่ไม่ทราบวันหมดอายุของเสบียงในคลัง ข้อใดคือ 'กลุ่มเป้าหมายหลัก' ของแอปพลิเคชันนี้?",
+                            options: [
+                                "เจ้าหน้าที่ฝ่ายจัดเก็บเสบียงและโภชนาการของสถานีอวกาศ",
+                                "นักท่องเที่ยวอวกาศที่เดินทางผ่านสถานีปีละ 1 ครั้ง",
+                                "ช่างซ่อมเครื่องยนต์ยานอวกาศภายนอกสถานี",
+                                "ผู้ประกาศข่าวพยากรณ์อากาศบนโลก"
+                            ],
+                            correctIndex: 0,
+                            explanation: "เจ้าหน้าที่ฝ่ายเสบียงคือผู้ที่ปฏิบัติงานเกี่ยวกับคลังอาหารโดยตรงและได้รับผลกระทบจากปัญหานี้"
+                        },
+                        {
+                            type: "mcq",
+                            difficulty: "ปานกลาง",
+                            points: 20,
+                            question: "จากสถานการณ์เสบียงอาหารหมดอายุ ข้อมูลนำเข้า (Input) ใดจำเป็นที่สุดสำหรับแอปจัดการคลังอาหาร?",
+                            options: [
+                                "ชื่อรายการอาหาร ปริมาณ และวันหมดอายุของสินค้าแต่ละล็อต",
+                                "สีของบรรจุภัณฑ์และน้ำหนักตัวของคนขับยานขนส่ง",
+                                "ประวัติการศึกษาของผู้ผลิตอาหาร",
+                                "อุณหภูมิพื้นผิวของดวงอาทิตย์"
+                            ],
+                            correctIndex: 0,
+                            explanation: "ระบบต้องการชื่ออาหาร ปริมาณ และวันหมดอายุ เพื่อนำไปคำนวณและแจ้งเตือนก่อนอาหารเน่าเสีย"
+                        },
+                        {
+                            type: "matching",
+                            difficulty: "ปานกลาง",
+                            points: 30,
+                            question: "จับคู่ 'องค์ประกอบการวิเคราะห์ปัญหา' กับ 'คำถามสำคัญ' ให้ถูกต้อง",
+                            pairs: [
+                                { left: "กลุ่มเป้าหมาย (Target User)", right: "ใครคือผู้ที่จะใช้งานแอปพลิเคชันนี้?" },
+                                { left: "ขอบเขตของระบบ (Scope)", right: "แอปพลิเคชันนี้จะทำหน้าที่อะไรบ้างและไม่ทำอะไร?" },
+                                { left: "ข้อมูลนำเข้า (Input)", right: "ผู้ใช้ต้องกรอกหรือป้อนข้อมูลอะไรเข้าสู่ระบบ?" },
+                                { left: "ผลลัพธ์ (Output)", right: "แอปพลิเคชันจะแสดงผลหรือแจ้งเตือนอะไรแก่ผู้ใช้?" }
+                            ],
+                            explanation: "การแยกแยะ User, Scope, Input และ Output ช่วยให้โครงสร้างของแอปพลิเคชันชัดเจนและพัฒนาได้ตรงจุด"
+                        },
+                        {
+                            type: "mcq",
+                            difficulty: "ท้าทาย",
+                            points: 30,
+                            question: "ข้อใดเป็นการกำหนด 'ขอบเขตของแอปพลิเคชัน' (Scope) ที่เหมาะสมที่สุดสำหรับโครงงานนักเรียนชั้น ม.3 ในเวลา 1 เดือน?",
+                            options: [
+                                "พัฒนาแอปบันทึกปริมาณขยะรีไซเคิลในห้องเรียน พร้อมสรุปกราฟรายสัปดาห์",
+                                "พัฒนาแอปควบคุมดาวเทียมทุกดวงในระบบสุริยะและซื้อขายหุ้นทั่วโลก",
+                                "พัฒนาแอปที่ทำได้ทุกอย่างตั้งแต่ตัดต่อหนัง เล่นเกม 3D จนถึงวินิจฉัยโรค",
+                                "พัฒนาแอปโดยไม่กำหนดฟีเจอร์ใด ๆ ไว้ล่วงหน้า"
+                            ],
+                            correctIndex: 0,
+                            explanation: "ขอบเขตที่ดีต้องชัดเจน เป็นไปได้จริงภายในเวลาและทักษะของผู้พัฒนา"
+                        }
+                    ]
+                },
+                {
+                    id: 2,
+                    code: "DESIGN PLANET",
+                    thaiTitle: "ดาวออกแบบแอปพลิเคชัน",
+                    subtitle: "ภารกิจที่ 2 : ออกแบบ UI และลำดับการทำงาน",
+                    color: "from-purple-400 to-indigo-600",
+                    badgeName: "สถาปนิกออกแบบแอป",
+                    badgeIcon: "🎨",
+                    lesson: {
+                        title: "บทเรียนที่ 2 : การออกแบบแอปพลิเคชัน (UI/UX & Flowchart)",
+                        summary: "เมื่อทราบความต้องการแล้ว ขั้นตอนต่อไปคือการออกแบบหน้าจอ (UI) ประสบการณ์ผู้ใช้ (UX) และลำดับการทำงานด้วยผังงาน (Flowchart)",
+                        keyPoints: [
+                            "1. Wireframe & UI Design: ร่างโครงสร้างหน้าจอ จัดวางปุ่ม เมนู และตัวอักษรให้อ่านง่าย ไม่รกสายตา",
+                            "2. UX (User Experience): ออกแบบขั้นตอนการใช้งานให้สั้น กระชับ และเป็นธรรมชาติ",
+                            "3. Flowchart (ผังงาน): ใช้สัญลักษณ์มาตรฐานอธิบายลำดับการทำงานและเงื่อนไขการตัดสินใจของแอป"
+                        ],
+                        realWorldExample: "ตัวอย่าง: หน้าจอแอปแจ้งซ่อมอุปกรณ์ควรมีปุ่ม 'ถ่ายรูปจุดที่เสีย' และ 'กดส่งแจ้งซ่อม' ที่เห็นเด่นชัดทันที ไม่ซ่อนในเมนูซับซ้อน"
+                    },
+                    hint: "คำใบ้จากผู้ช่วยอวกาศ: การออกแบบที่ดีต้องเรียงลำดับจาก 'เริ่มต้น -> รับข้อมูล -> ประมวลผล/ตรวจสอบเงื่อนไข -> แสดงผล -> จบการทำงาน'",
+                    activities: [
+                        {
+                            type: "mcq",
+                            difficulty: "ง่าย",
+                            points: 20,
+                            question: "ในการออกแบบหน้าจอ (UI) ของแอป 'แจ้งเตือนออกซิเจนฉุกเฉิน' บนสถานีอวกาศ ควรออกแบบปุ่มแจ้งเหตุอย่างไร?",
+                            options: [
+                                "ปุ่มขนาดใหญ่ สีแดงเด่นชัด อยู่กึ่งกลางหน้าจอ กดง่ายแม้ในภาวะเร่งด่วน",
+                                "ปุ่มขนาดเล็กมาก ซ่อนอยู่ในเมนู 'ตั้งค่าขั้นสูง -> ระบบ -> อื่น ๆ'",
+                                "ใช้สีตัวอักษรกลมกลืนกับสีพื้นหลังเพื่อความสวยงาม",
+                                "ต้องพิมพ์รหัสผ่านยาว 20 ตัวอักษรก่อนจึงจะกดปุ่มแจ้งเหตุได้"
+                            ],
+                            correctIndex: 0,
+                            explanation: "หลักการออกแบบ UI/UX ต้องคำนึงถึงบริบทการใช้งานจริง ในภาวะฉุกเฉินต้องกดได้ทันทีและมองเห็นชัดเจน"
+                        },
+                        {
+                            type: "sequence",
+                            difficulty: "ปานกลาง",
+                            points: 30,
+                            question: "จงเรียงลำดับขั้นตอนการทำงาน (Algorithm / Flowchart) ของ 'แอปตรวจสอบระดับออกซิเจนอัตโนมัติ' ให้ถูกต้องตั้งแต่ต้นจนจบ",
+                            items: [
+                                "1. เริ่มต้นการทำงาน (Start)",
+                                "2. รับค่าปริมาณออกซิเจนจากเซนเซอร์ (Input)",
+                                "3. ตรวจสอบเงื่อนไข: ปริมาณออกซิเจนต่ำกว่า 19% หรือไม่? (Decision)",
+                                "4. หากต่ำกว่าเกณฑ์ ให้เปิดสัญญาณเตือนภัยและจ่ายออกซิเจนสำรอง (Process & Output)",
+                                "5. สิ้นสุดการทำงาน (End)"
+                            ],
+                            explanation: "หลักการเขียนโปรแกรมและผังงานเริ่มจาก Start -> Input -> Decision/Process -> Output -> End"
+                        },
+                        {
+                            type: "matching",
+                            difficulty: "ปานกลาง",
+                            points: 30,
+                            question: "จับคู่ 'สัญลักษณ์ผังงาน (Flowchart)' กับ 'ความหมายในการออกแบบแอป' ให้ถูกต้อง",
+                            pairs: [
+                                { left: "วงรี / แคปซูล (Terminator)", right: "จุดเริ่มต้น (Start) และจุดสิ้นสุด (End)" },
+                                { left: "สี่เหลี่ยมด้านขนาน (Parallelogram)", right: "การรับข้อมูลเข้าหรือแสดงผลทั่วไป" },
+                                { left: "สี่เหลี่ยมผืนผ้า (Process)", right: "การคำนวณหรือประมวลผลข้อมูล" },
+                                { left: "สี่เหลี่ยมขนมเปียกปูน (Decision)", right: "การตัดสินใจตรวจสอบเงื่อนไข จริง/เท็จ" }
+                            ],
+                            explanation: "สัญลักษณ์ Flowchart ช่วยให้นักพัฒนาสื่อสารตรรกะการทำงานของแอปได้อย่างเป็นสากล"
+                        },
+                        {
+                            type: "mcq",
+                            difficulty: "ท้าทาย",
+                            points: 20,
+                            question: "ข้อใดคือประโยชน์ของการสร้าง 'หน้าจอต้นแบบ (Wireframe / Prototype)' ก่อนเขียนโปรแกรมจริง?",
+                            options: [
+                                "ช่วยให้เห็นภาพรวมหน้าจอ ทดลองกดใช้งาน และแก้ไขจุดบกพร่องด้านการออกแบบได้ก่อนเสียเวลาเขียนโค้ด",
+                                "ทำให้แอปพลิเคชันสามารถทำงานได้โดยไม่ต้องเขียนคำสั่งใด ๆ เลย",
+                                "ช่วยเพิ่มความเร็วอินเทอร์เน็ตของสถานีอวกาศ",
+                                "ใช้แทนระบบฐานข้อมูลคลาวด์ได้ถาวร"
+                            ],
+                            correctIndex: 0,
+                            explanation: "Wireframe/Prototype ช่วยประหยัดเวลาและลดต้นทุนการแก้ไขโค้ดหากโครงสร้างหน้าจอยังไม่เหมาะสม"
+                        }
+                    ]
+                },
+                {
+                    id: 3,
+                    code: "DEVELOPER PLANET",
+                    thaiTitle: "ดาววางแผนและพัฒนาแอป",
+                    subtitle: "ภารกิจที่ 3 : บริหารโครงการและลงมือพัฒนา",
+                    color: "from-emerald-400 to-teal-600",
+                    badgeName: "วิศวกรนักพัฒนาอวกาศ",
+                    badgeIcon: "💻",
+                    lesson: {
+                        title: "บทเรียนที่ 3 : การวางแผนและการพัฒนาแอปพลิเคชัน (Planning & Development)",
+                        summary: "การพัฒนาแอปให้สำเร็จทันเวลาต้องอาศัยการวางแผน แบ่งงานย่อย กำหนดผู้รับผิดชอบ และใช้เครื่องมือติดตามความก้าวหน้า",
+                        keyPoints: [
+                            "1. Work Breakdown Structure (WBS): แตกงานใหญ่เป็นงานย่อย เช่น ออกแบบฐานข้อมูล, สร้างหน้าแรก, เขียนระบบคำนวณ",
+                            "2. Timeline & Milestone: กำหนดเป้าหมายและวันส่งงานแต่ละระยะ",
+                            "3. Kanban Board: แบ่งสถานะงานเป็น To Do (รอทำ), Doing (กำลังทำ), Done (เสร็จแล้ว)"
+                        ],
+                        realWorldExample: "ตัวอย่าง: ทีม 4 คนแบ่งหน้าที่กันชัดเจน คนที่ 1 ออกแบบ UI, คนที่ 2 เขียนโค้ดหน้าจอ, คนที่ 3 จัดการข้อมูล, คนที่ 4 ทดสอบระบบ"
+                    },
+                    hint: "คำใบ้จากผู้ช่วยอวกาศ: งานใหญ่จะสำเร็จได้ต้องเริ่มจากการวางแผนและแบ่งงานก่อนเสมอ และใช้ Kanban Board เพื่อดูว่าใครกำลังทำอะไรอยู่",
+                    activities: [
+                        {
+                            type: "sequence",
+                            difficulty: "ปานกลาง",
+                            points: 30,
+                            question: "จงเรียงลำดับ 'กระบวนการพัฒนาแอปพลิเคชัน (SDLC)' ตั้งแต่ขั้นตอนแรกจนถึงขั้นตอนสุดท้ายให้ถูกต้อง",
+                            items: [
+                                "1. วิเคราะห์ปัญหาและความต้องการของผู้ใช้ (Analysis)",
+                                "2. ออกแบบโครงสร้างระบบและหน้าจอผู้ใช้ (Design)",
+                                "3. วางแผนแบ่งงานและเขียนโปรแกรมพัฒนาแอป (Development)",
+                                "4. ทดสอบการทำงานและแก้ไขข้อผิดพลาด (Testing & Debugging)",
+                                "5. นำไปใช้งานจริงและบำรุงรักษา (Deployment & Maintenance)"
+                            ],
+                            explanation: "วงจรการพัฒนาระบบ (SDLC) เริ่มจากการวิเคราะห์ -> ออกแบบ -> พัฒนา -> ทดสอบ -> เผยแพร่ใช้งาน"
+                        },
+                        {
+                            type: "matching",
+                            difficulty: "ปานกลาง",
+                            points: 30,
+                            question: "จับคู่ 'บทบาทหน้าที่ในทีมพัฒนาแอป' กับ 'ความรับผิดชอบหลัก' ให้เหมาะสม",
+                            pairs: [
+                                { left: "System Analyst (นักวิเคราะห์ระบบ)", right: "ศึกษาปัญหาและสรุปความต้องการของผู้ใช้งาน" },
+                                { left: "UI/UX Designer (นักออกแบบ)", right: "ออกแบบหน้าจอ ปุ่มกด และขั้นตอนการใช้งานให้สวยงามใช้ง่าย" },
+                                { left: "Developer / Programmer (นักพัฒนา)", right: "เขียนชุดคำสั่งโปรแกรมให้แอปทำงานได้ตามที่ออกแบบ" },
+                                { left: "Tester / QA (ผู้ทดสอบระบบ)", right: "ทดลองใช้งานทุกฟังก์ชันเพื่อค้นหาข้อผิดพลาดก่อนส่งมอบ" }
+                            ],
+                            explanation: "การแบ่งบทบาทชัดเจนช่วยให้สมาชิกในทีมทำงานประสานกันได้อย่างมีประสิทธิภาพ"
+                        },
+                        {
+                            type: "mcq",
+                            difficulty: "ง่าย",
+                            points: 20,
+                            question: "ในกระดานติดตามงาน (Kanban Board) หากนักเรียนกำลังเขียนโค้ดหน้าจอลงทะเบียนอยู่ ควรนำการ์ดงานนี้ไปไว้ในช่องใด?",
+                            options: [
+                                "กำลังดำเนินการ (In Progress / Doing)",
+                                "สิ่งที่ต้องทำ (To Do)",
+                                "เสร็จสมบูรณ์แล้ว (Done)",
+                                "ยกเลิกภารกิจ (Cancelled)"
+                            ],
+                            correctIndex: 0,
+                            explanation: "ช่อง In Progress / Doing ใช้แสดงงานที่สมาชิกกำลังลงมือทำอยู่ในปัจจุบัน"
+                        },
+                        {
+                            type: "mcq",
+                            difficulty: "ท้าทาย",
+                            points: 20,
+                            question: "สถานการณ์: เหลือเวลาอีก 2 วันจะครบกำหนดส่งงาน แต่ทีมพัฒนาพบว่าฟีเจอร์เสริม 'ระบบแชตพูดคุยด้วยเสียง AI' ยังเขียนไม่เสร็จและซับซ้อนมาก ควรตัดสินใจอย่างไร?",
+                            options: [
+                                "มุ่งเน้นทำให้ฟีเจอร์หลัก (Core Features) ทำงานได้สมบูรณ์และเสถียรก่อน แล้วตัดฟีเจอร์เสริมที่ไม่จำเป็นออก",
+                                "หยุดพัฒนาฟีเจอร์หลักทั้งหมด แล้วทุ่มเวลาทั้งหมดไปกับระบบเสียง AI",
+                                "ไม่ส่งงานและยกเลิกโครงงานของทั้งกลุ่ม",
+                                "ใส่ปุ่มหลอกที่กดแล้วไม่มีการทำงานลงไปในแอป"
+                            ],
+                            correctIndex: 0,
+                            explanation: "หลักการบริหารโครงการ (MVP - Minimum Viable Product) คือต้องทำให้ฟังก์ชันหลักแก้ปัญหาได้จริงก่อนฟีเจอร์เสริม"
+                        }
+                    ]
+                },
+                {
+                    id: 4,
+                    code: "TESTING PLANET",
+                    thaiTitle: "ดาวทดสอบและแก้ไขข้อผิดพลาด",
+                    subtitle: "ภารกิจที่ 4 : ปฏิบัติการดีบักกู้คืนระบบ",
+                    color: "from-amber-400 to-orange-600",
+                    badgeName: "ผู้พิทักษ์คุณภาพระบบ",
+                    badgeIcon: "🛠️",
+                    lesson: {
+                        title: "บทเรียนที่ 4 : การทดสอบและแก้ไขข้อผิดพลาด (Testing & Debugging)",
+                        summary: "แอปพลิเคชันที่เขียนเสร็จใหม่มักมีข้อผิดพลาด (Bug) ซ่อนอยู่ การทดสอบอย่างเป็นระบบจะช่วยให้แอปมีความถูกต้อง ปลอดภัย และน่าเชื่อถือ",
+                        keyPoints: [
+                            "1. Syntax Error: เขียนคำสั่งผิดไวยากรณ์ ทำให้โปรแกรมรันไม่ได้",
+                            "2. Logic Error: โปรแกรมรันได้แต่คำนวณหรือแสดงผลผิดพลาด",
+                            "3. Input Validation Testing: ทดสอบกรอกข้อมูลผิดรูปแบบ เช่น เว้นว่าง ใส่ตัวอักษรในช่องตัวเลข หรือใส่ค่าติดลบ"
+                        ],
+                        realWorldExample: "ตัวอย่าง: แอปคำนวณดัชนีมวลกาย (BMI) หากผู้ใช้กรอกส่วนสูงเป็น 0 ระบบอาจเกิดการหารด้วยศูนย์ (Division by Zero) จึงต้องเขียนเงื่อนไขดักจับไว้"
+                    },
+                    hint: "คำใบ้จากผู้ช่วยอวกาศ: ลองสวมบทบาทเป็นผู้ใช้ที่ 'ชอบกดมั่ว' หรือ 'กรอกข้อมูลผิด ๆ' เพื่อดูว่าระบบรับมือได้หรือไม่!",
+                    activities: [
+                        {
+                            type: "mcq",
+                            difficulty: "ง่าย",
+                            points: 25,
+                            question: "[Debugging 1] ผู้ใช้กดปุ่ม 'คำนวณพลังงานแสงอาทิตย์' ในแอปของสถานีอวกาศ แต่หน้าจอไม่มีอะไรเปลี่ยนแปลงเลย สาเหตุใดเป็นไปได้มากที่สุด?",
+                            options: [
+                                "ลืมเขียนคำสั่งเชื่อมต่อเหตุการณ์คลิกปุ่ม (onClick Event) เข้ากับฟังก์ชันคำนวณ",
+                                "สีของปุ่มเป็นสีฟ้าอ่อนเกินไป",
+                                "ผู้ใช้งานกดปุ่มด้วยนิ้วชี้ข้างซ้าย",
+                                "หน้าจอคอมพิวเตอร์มีความละเอียดสูงเกินไป"
+                            ],
+                            correctIndex: 0,
+                            explanation: "หากปุ่มไม่ตอบสนองเลย มักเกิดจากการไม่ได้ผูก Event Listener หรือพิมพ์ชื่อฟังก์ชันเรียกใช้ผิด"
+                        },
+                        {
+                            type: "mcq",
+                            difficulty: "ปานกลาง",
+                            points: 25,
+                            question: "[Debugging 2] ระบบลงทะเบียนยานอวกาศยอมให้ผู้ใช้กด 'ยืนยัน' ได้ทั้งที่ไม่ได้กรอก 'ชื่อยาน' ส่งผลให้ฐานข้อมูลมีรายชื่อว่างเปล่า ควรแก้ไขอย่างไร?",
+                            options: [
+                                "เพิ่มเงื่อนไขตรวจสอบ (Validation) หากช่องชื่อยานเป็นค่าว่าง ให้หยุดบันทึกและแสดงข้อความแจ้งเตือนผู้ใช้",
+                                "เปลี่ยนปุ่มยืนยันให้เป็นสีเทาตลอดเวลา",
+                                "ลบฐานข้อมูลรายชื่อยานทั้งหมดทิ้งทุกวัน",
+                                "ให้ระบบสุ่มตั้งชื่อยานให้เองโดยไม่ถามผู้ใช้"
+                            ],
+                            correctIndex: 0,
+                            explanation: "การตรวจสอบค่าว่าง (Empty Check) เป็นพื้นฐานสำคัญของการตรวจสอบความถูกต้องของข้อมูล"
+                        },
+                        {
+                            type: "mcq",
+                            difficulty: "ท้าทาย",
+                            points: 25,
+                            question: "[Debugging 3] แอปคำนวณส่วนลดเสบียง: เมื่อซื้อครบ 1,000 เครดิต จะลดราคา 10% (ต้องจ่าย 900) แต่โค้ดเขียนว่า `ราคาสุทธิ = ราคาเต็ม + (ราคาเต็ม * 0.10)` ทำให้จ่าย 1,100 เครดิต ข้อผิดพลาดนี้คืออะไร?",
+                            options: [
+                                "Logic Error : ใช้เครื่องหมายบวก (+) แทนเครื่องหมายลบ (-) ในสูตรส่วนลด",
+                                "Syntax Error : ลืมปิดวงเล็บในคำสั่ง",
+                                "Hardware Error : แป้นพิมพ์ปุ่มบวกค้าง",
+                                "Network Error : อินเทอร์เน็ตหลุดขณะคำนวณ"
+                            ],
+                            correctIndex: 0,
+                            explanation: "โปรแกรมทำงานได้ตามปกติแต่คำนวณผิดความหมาย เรียกว่า Logic Error ต้องเปลี่ยน + เป็น -"
+                        },
+                        {
+                            type: "matching",
+                            difficulty: "ปานกลาง",
+                            points: 25,
+                            question: "จับคู่ 'กรณีทดสอบ (Test Case)' กับ 'ผลลัพธ์ที่คาดหวัง (Expected Result)' ให้ถูกต้อง",
+                            pairs: [
+                                { left: "กรอกอายุเป็นตัวเลขติดลบ (-5)", right: "ระบบแจ้งเตือนว่า 'กรุณากรอกอายุเป็นจำนวนเต็มบวก'" },
+                                { left: "กรอกรหัสผ่านสั้นกว่า 6 ตัวอักษร", right: "ระบบแจ้งเตือนให้ตั้งรหัสผ่านอย่างน้อย 6 ตัวอักษร" },
+                                { left: "กรอกข้อมูลครบถ้วนและถูกต้องทุกช่อง", right: "ระบบบันทึกข้อมูลสำเร็จและพาไปยังหน้าถัดไป" },
+                                { left: "กดปุ่มยกเลิก (Cancel)", right: "ระบบล้างค่าที่กรอกและไม่บันทึกข้อมูลลงฐานข้อมูล" }
+                            ],
+                            explanation: "การออกแบบ Test Case ทั้งกรณีปกติ (Positive) และกรณีผิดพลาด (Negative) ช่วยให้แอปเสถียร"
+                        }
+                    ]
+                },
+                {
+                    id: 5,
+                    code: "GALACTIC MISSION",
+                    thaiTitle: "ภารกิจสุดท้าย : สร้างแอปพิชิตจักรวาล",
+                    subtitle: "ภารกิจที่ 5 : บูรณาการความรู้สร้างต้นแบบแนวคิดแอปพลิเคชัน",
+                    color: "from-pink-500 via-purple-500 to-cyan-400",
+                    badgeName: "Galactic Master Developer",
+                    badgeIcon: "👑",
+                    lesson: {
+                        title: "บทเรียนที่ 5 : การบูรณาการกระบวนการพัฒนาแอปพลิเคชันสู่การแก้ปัญหาจริง",
+                        summary: "ถึงเวลาที่คุณต้องนำความรู้ทั้งหมดจาก 4 ดาวแรก มาออกแบบแนวคิดแอปพลิเคชันฉบับสมบูรณ์เพื่อช่วยเหลือประชากรบนดาวกาแล็กซี!",
+                        keyPoints: [
+                            "ขั้นที่ 1: เลือกปัญหาและกำหนดกลุ่มเป้าหมายให้ชัดเจน",
+                            "ขั้นที่ 2: กำหนดความสามารถหลัก (Features) และข้อมูลที่ต้องใช้",
+                            "ขั้นที่ 3: ออกแบบลำดับการทำงานและหน้าจอผู้ใช้",
+                            "ขั้นที่ 4: วางแผนการพัฒนาและแนวทางการทดสอบระบบ"
+                        ],
+                        realWorldExample: "ผลงานในภารกิจนี้จะถูกบันทึกเป็น 'โครงร่างแนวคิดแอปพลิเคชัน (App Concept Canvas)' ประจำตัวคุณ เพื่อนำไปต่อยอดสร้างชิ้นงานจริงในชั้นเรียนได้!"
+                    },
+                    hint: "คำใบ้จากผู้ช่วยอวกาศ: เขียนอธิบายแต่ละหัวข้อให้ชัดเจนและสอดคล้องกัน ตั้งแต่ปัญหา -> ผู้ใช้ -> ฟีเจอร์ -> การทำงาน -> การวางแผน -> การทดสอบ",
+                    isCapstone: true
+                }
+            ]
+        };
+
+        // =========================================================================
+        // 3. STATE MANAGEMENT & DATABASE LAYER (Firebase Firestore + Local Fallback)
+        // =========================================================================
+        class AppController {
+            constructor() {
+                this.currentView = 'welcome';
+                this.db = null;
+                this.auth = null;
+                this.user = null;
+                this.appId = typeof __app_id !== 'undefined' ? __app_id : 'space-mission-3-m3';
+                this.isOnlineDb = false;
+
+                // Teacher Auth State
+                this.isTeacherLoggedIn = false;
+                this.teacherPin = "3026"; // Default classroom PIN for teacher dashboard
+
+                // Curriculum State (can be customized by teacher)
+                this.curriculum = JSON.parse(JSON.stringify(DEFAULT_CURRICULUM));
+
+                // Student Session State
+                this.student = null;
+                this.classroom = null;
+                this.allStudents = [];
+                this.allClassrooms = [];
+
+                // Active Activity State
+                this.activePlanetId = null;
+                this.activeStep = 'lesson'; // 'lesson' | 'quiz' | 'result'
+                this.activeQuestionIdx = 0;
+                this.planetTempScore = 0;
+                this.planetMaxScore = 0;
+                this.shuffledOptionsMap = {};
+                this.matchingSelection = { left: null, matched: [] };
+                this.sequenceOrder = [];
+
+                // Pre/Post Test State
+                this.testType = 'pre'; // 'pre' | 'post'
+                this.testIdx = 0;
+                this.testScore = 0;
+                this.testAnswers = [];
+
+                // Timer for classroom mode
+                this.timerInterval = null;
+                this.remainingSeconds = null;
+                this.isTimeUp = false;
+            }
+
+            async init() {
+                this.initStarfield();
+                this.loadTeacherPin();
+                await this.initDatabase();
+                this.restoreLocalSession();
+                this.render();
+            }
+
+            async initDatabase() {
+                const badge = document.getElementById('db-connection-badge');
+                try {
+                    const savedStudents = sessionStorage.getItem('sm3_students');
+                    const savedClasses = sessionStorage.getItem('sm3_classrooms');
+                    const savedCurr = sessionStorage.getItem('sm3_curriculum');
+                    if (savedStudents) this.allStudents = JSON.parse(savedStudents);
+                    if (savedClasses) this.allClassrooms = JSON.parse(savedClasses);
+                    if (savedCurr) this.curriculum = JSON.parse(savedCurr);
+                } catch (e) {}
+
+                // 1. ตรวจสอบหากรันอยู่บน Google Apps Script Web App
+                if (typeof window.google !== 'undefined' && window.google.script && window.google.script.run) {
+                    if (badge) {
+                        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400"></span> เชื่อมต่อ Google Sheets สำเร็จ`;
+                    }
+                    window.google.script.run
+                        .withSuccessHandler((res) => {
+                            if (res && res.success) {
+                                if (res.students) this.allStudents = res.students;
+                                if (res.classrooms) this.allClassrooms = res.classrooms;
+                                if (res.teacherPin) this.teacherPin = res.teacherPin;
+                                this.saveLocalData();
+                                if (this.currentView === 'teacher-dashboard') this.renderTeacherDashboard();
+                            }
+                        })
+                        .getInitialAppData();
+                    return;
+                }
+
+                // 2. ตรวจสอบการเชื่อมต่อ Firebase Firestore
+                if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+                    try {
+                        const firebaseConfig = JSON.parse(__firebase_config);
+                        const fbApp = initializeApp(firebaseConfig);
+                        this.auth = getAuth(fbApp);
+                        this.db = getFirestore(fbApp);
+
+                        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                            await signInWithCustomToken(this.auth, __initial_auth_token);
+                        } else {
+                            await signInAnonymously(this.auth);
+                        }
+                        this.user = this.auth.currentUser;
+                        this.isOnlineDb = true;
+
+                        if (badge) {
+                            badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400"></span> เชื่อมต่อฐานข้อมูลออนไลน์สำเร็จ`;
+                        }
+
+                        // Realtime Listeners
+                        onSnapshot(collection(this.db, 'artifacts', this.appId, 'public', 'data', 'students'), (snap) => {
+                            this.allStudents = snap.docs.map(d => d.data());
+                            this.saveLocalData();
+                            if (this.currentView === 'teacher-dashboard') this.renderTeacherDashboard();
+                        }, (err) => console.error("Students listener error:", err));
+
+                        onSnapshot(collection(this.db, 'artifacts', this.appId, 'public', 'data', 'classrooms'), (snap) => {
+                            this.allClassrooms = snap.docs.map(d => d.data());
+                            this.saveLocalData();
+                            if (this.currentView === 'teacher-dashboard') this.renderTeacherDashboard();
+                        }, (err) => console.error("Classrooms listener error:", err));
+
+                        const configRef = doc(this.db, 'artifacts', this.appId, 'public', 'data', 'settings', 'curriculum');
+                        onSnapshot(configRef, (docSnap) => {
+                            if (docSnap.exists()) {
+                                const data = docSnap.data();
+                                if (data.dataJson) {
+                                    try {
+                                        this.curriculum = JSON.parse(data.dataJson);
+                                    } catch (e) {
+                                        console.error("Failed parsing curriculum json", e);
+                                    }
+                                }
+                                if (data.teacherPin) {
+                                    this.teacherPin = data.teacherPin;
+                                    try { localStorage.setItem('sm3_teacher_pin', this.teacherPin); } catch (e) {}
+                                }
+                            }
+                        }, (error) => {
+                            console.error("Curriculum listener error:", error);
+                        });
+                        return;
+                    } catch (err) {
+                        console.warn("Firebase fallback to local mode:", err);
+                    }
+                }
+
+                // 3. โหมดสำรอง Local / Session Storage
+                if (badge) {
+                    badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-cyan-400"></span> โหมดบันทึกในเครื่อง (ส่งออก CSV ได้)`;
+                }
+            }
+
+            loadTeacherPin() {
+                try {
+                    const savedPin = localStorage.getItem('sm3_teacher_pin');
+                    if (savedPin) this.teacherPin = savedPin;
+                } catch (e) {}
+            }
+
+            saveLocalData() {
+                try {
+                    sessionStorage.setItem('sm3_students', JSON.stringify(this.allStudents));
+                    sessionStorage.setItem('sm3_classrooms', JSON.stringify(this.allClassrooms));
+                    sessionStorage.setItem('sm3_curriculum', JSON.stringify(this.curriculum));
+                    if (this.student) {
+                        sessionStorage.setItem('sm3_active_student', JSON.stringify(this.student));
+                    }
+                } catch (e) {}
+            }
+
+            restoreLocalSession() {
+                try {
+                    const active = sessionStorage.getItem('sm3_active_student');
+                    if (active) {
+                        this.student = JSON.parse(active);
+                        this.updateTopNavStats();
+                    }
+                } catch (e) {}
+            }
+
+            async persistStudent() {
+                if (!this.student) return;
+                this.student.updatedAt = new Date().toISOString();
+
+                // Update local list
+                const idx = this.allStudents.findIndex(s => s.id === this.student.id);
+                if (idx >= 0) this.allStudents[idx] = this.student;
+                else this.allStudents.push(this.student);
+                this.saveLocalData();
+                this.updateTopNavStats();
+
+                // Sync to Firestore if available
+                if (this.isOnlineDb && this.user) {
+                    try {
+                        const studentDocRef = doc(this.db, 'artifacts', this.appId, 'public', 'data', 'students', this.student.id);
+                        await setDoc(studentDocRef, this.student);
+                    } catch (e) {
+                        console.error("Error saving student to Firestore:", e);
+                    }
+                }
+
+                // Sync to Google Apps Script if deployed there
+                if (typeof window.google !== 'undefined' && window.google.script && window.google.script.run) {
+                    window.google.script.run.saveStudentRecord(this.student);
+                }
+            }
+
+            async persistCurriculum() {
+                this.saveLocalData();
+                if (this.isOnlineDb && this.user) {
+                    try {
+                        const configRef = doc(this.db, 'artifacts', this.appId, 'public', 'data', 'settings', 'curriculum');
+                        await setDoc(configRef, {
+                            dataJson: JSON.stringify(this.curriculum),
+                            teacherPin: this.teacherPin,
+                            updatedAt: new Date().toISOString()
+                        }, { merge: true });
+                    } catch (e) {
+                        console.error("Error saving curriculum:", e);
+                    }
+                }
+            }
+
+            // =====================================================================
+            // CLASSROOM COUNTDOWN TIMER ENGINE
+            // =====================================================================
+            startMissionTimer(durationMinutes) {
+                const mins = parseInt(durationMinutes, 10) || 25;
+                if (this.remainingSeconds === null) {
+                    // Check if student already had a started timer in sessionStorage
+                    const savedEnd = sessionStorage.getItem(`sm3_timer_end_${this.student?.id}`);
+                    if (savedEnd) {
+                        const diff = Math.floor((parseInt(savedEnd, 10) - Date.now()) / 1000);
+                        this.remainingSeconds = diff > 0 ? diff : 0;
+                    } else {
+                        this.remainingSeconds = mins * 60;
+                        sessionStorage.setItem(`sm3_timer_end_${this.student?.id}`, String(Date.now() + this.remainingSeconds * 1000));
+                    }
+                }
+
+                this.updateTimerUI();
+                if (this.timerInterval) clearInterval(this.timerInterval);
+
+                this.timerInterval = setInterval(() => {
+                    if (this.remainingSeconds > 0) {
+                        this.remainingSeconds--;
+                        this.updateTimerUI();
+                        if (this.remainingSeconds === 60) {
+                            this.showToast("⏳ เหลือเวลาปฏิบัติภารกิจอีก 1 นาทีสุดท้าย!", "warning");
+                        }
+                    } else {
+                        clearInterval(this.timerInterval);
+                        this.isTimeUp = true;
+                        this.updateTimerUI();
+                        soundEngine.playError();
+                        this.showToast("⏰ หมดเวลาปฏิบัติภารกิจที่กำหนดแล้ว ระบบบันทึกคะแนนล่าสุดเรียบร้อย", "error");
+                        if (this.currentView === 'planet-mission') {
+                            this.navigate('mission-control');
+                        }
+                    }
+                }, 1000);
+            }
+
+            updateTimerUI() {
+                const pill = document.getElementById('nav-timer-pill');
+                const textEl = document.getElementById('nav-timer-text');
+                if (!pill || !textEl || this.remainingSeconds === null) return;
+
+                pill.classList.remove('hidden');
+                pill.classList.add('inline-flex');
+                const m = Math.floor(this.remainingSeconds / 60);
+                const s = this.remainingSeconds % 60;
+                textEl.textContent = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+
+                if (this.remainingSeconds <= 60) {
+                    pill.classList.add('bg-rose-600', 'text-white');
+                }
+            }
+
+            // =====================================================================
+            // UI UTILITIES (Toast, Modals, Navigation)
+            // =====================================================================
+            showToast(message, type = 'info') {
+                const container = document.getElementById('toast-container');
+                const toast = document.createElement('div');
+                const colors = {
+                    success: 'bg-emerald-950/95 border-emerald-400 text-emerald-200',
+                    error: 'bg-rose-950/95 border-rose-400 text-rose-200',
+                    warning: 'bg-amber-950/95 border-amber-400 text-amber-200',
+                    info: 'bg-slate-900/95 border-cyan-400 text-cyan-200'
+                };
+                const icons = { success: '✅', error: '⚠️', warning: '💡', info: '🚀' };
+                toast.className = `pointer-events-auto p-3.5 rounded-xl border shadow-xl text-sm flex items-start gap-2.5 transition-all duration-300 ${colors[type] || colors.info}`;
+                toast.innerHTML = `<span class="text-base">${icons[type] || '🚀'}</span><div class="flex-1 leading-relaxed">${message}</div>`;
+                container.appendChild(toast);
+                setTimeout(() => {
+                    toast.style.opacity = '0';
+                    toast.style.transform = 'translateY(10px)';
+                    setTimeout(() => toast.remove(), 300);
+                }, 4000);
+            }
+
+            openModal(type, payload = null) {
+                soundEngine.playClick();
+                const overlay = document.getElementById('modal-overlay');
+                const content = document.getElementById('modal-content');
+                overlay.classList.remove('hidden');
+                overlay.classList.add('flex');
+
+                if (type === 'lesson-guide-modal') {
+                    content.innerHTML = `
+                        <div class="flex justify-between items-center border-b border-slate-700 pb-3 mb-4">
+                            <h3 class="text-xl font-bold text-cyan-300">📘 คู่มือการใช้งานและแผนการจัดกิจกรรม (50 นาที)</h3>
+                            <button onclick="app.closeModal()" class="p-2 text-slate-400 hover:text-white rounded-lg bg-slate-800">✕</button>
+                        </div>
+                        <div class="space-y-4 text-sm text-slate-200 max-h-[70vh] overflow-y-auto pr-2">
+                            <div class="p-3.5 rounded-xl bg-cyan-950/40 border border-cyan-500/30">
+                                <h4 class="font-bold text-cyan-300 mb-1">🎯 มาตรฐานการเรียนรู้และตัวชี้วัด</h4>
+                                <p>สาระที่ 4 เทคโนโลยี (วิทยาการคำนวณ) ชั้นมัธยมศึกษาปีที่ 3<br>
+                                <strong>ตัวชี้วัด ว 4.2 ม.3/1 :</strong> พัฒนาแอปพลิเคชันที่มีการบูรณาการกับวิชาอื่นอย่างสร้างสรรค์</p>
+                            </div>
+                            <div>
+                                <h4 class="font-bold text-purple-300 mb-2">⏱️ แนวทางการจัดกิจกรรมการเรียนรู้ใน 1 คาบเรียน (50 นาที)</h4>
+                                <ul class="space-y-2 list-disc list-inside text-slate-300">
+                                    <li><strong>5 นาทีแรก (ขั้นนำ):</strong> ครูนำเข้าสู่บทเรียน เล่าสถานการณ์ปี ค.ศ. 3026 และแจ้งรหัสห้องเรียนให้นักเรียนลงทะเบียน</li>
+                                    <li><strong>5 นาทีต่อมา (Pre-test):</strong> นักเรียนทำแบบทดสอบก่อนเรียน 10 ข้อ เพื่อประเมินพื้นฐาน</li>
+                                    <li><strong>25 นาที (ขั้นสอนและปฏิบัติภารกิจ):</strong> นักเรียนเดินทางตะลุยดาวเคราะห์ทั้ง 5 ดวง ศึกษาบทเรียนสั้นและทำกิจกรรมโต้ตอบ</li>
+                                    <li><strong>10 นาที (Post-test):</strong> นักเรียนทำแบบทดสอบหลังเรียน 10 ข้อ และเปรียบเทียบผลคะแนนพัฒนาการ</li>
+                                    <li><strong>5 นาทีสุดท้าย (ขั้นสรุป):</strong> ครูเปิดหน้า Dashboard วิเคราะห์จุดที่นักเรียนตอบผิดบ่อย และร่วมกันอภิปรายสรุปองค์ความรู้</li>
+                                </ul>
+                            </div>
+                            <div class="p-3.5 rounded-xl bg-slate-800/80 border border-slate-700">
+                                <h4 class="font-bold text-amber-300 mb-1">👨‍🏫 การเข้าใช้งานระบบสำหรับครู</h4>
+                                <p>คลิกที่ปุ่ม <strong>"ระบบครู"</strong> มุมขวาบน รหัสผ่านเริ่มต้นสำหรับครูผู้สอนคือ <code class="px-2 py-0.5 bg-slate-950 rounded text-cyan-300 font-bold">3026</code> สามารถสร้างห้องเรียน กำหนดเวลา และส่งออกคะแนนเป็นไฟล์ CSV ได้ทันที</p>
+                            </div>
+                        </div>
+                        <div class="mt-5 text-right">
+                            <button onclick="app.closeModal()" class="px-5 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-semibold">เข้าใจแล้ว</button>
+                        </div>
+                    `;
+                } else if (type === 'help-planet') {
+                    const planet = this.curriculum.planets.find(p => p.id === payload);
+                    content.innerHTML = `
+                        <div class="flex justify-between items-center border-b border-slate-700 pb-3 mb-4">
+                            <h3 class="text-lg font-bold text-amber-300">🤖 ผู้ช่วยอวกาศ : ทบทวนเนื้อหา ${planet.code}</h3>
+                            <button onclick="app.closeModal()" class="p-2 text-slate-400 hover:text-white rounded-lg bg-slate-800">✕</button>
+                        </div>
+                        <div class="space-y-3 text-sm text-slate-200 max-h-[65vh] overflow-y-auto pr-1">
+                            <p class="font-semibold text-cyan-300">${planet.lesson.title}</p>
+                            <p>${planet.lesson.summary}</p>
+                            <div class="bg-slate-900/90 p-3.5 rounded-xl border border-slate-700 space-y-1.5">
+                                ${planet.lesson.keyPoints.map(kp => `<p>• ${kp}</p>`).join('')}
+                            </div>
+                            <div class="bg-amber-950/40 p-3.5 rounded-xl border border-amber-500/40 text-amber-200">
+                                <strong>💡 คำใบ้พิเศษ:</strong> ${planet.hint}
+                            </div>
+                        </div>
+                        <div class="mt-5 text-right">
+                            <button onclick="app.closeModal()" class="px-5 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-semibold">กลับไปลุยภารกิจต่อ</button>
+                        </div>
+                    `;
+                } else if (type === 'howto-play') {
+                    content.innerHTML = `
+                        <div class="flex justify-between items-center border-b border-slate-700 pb-3 mb-4">
+                            <h3 class="text-xl font-bold text-cyan-300">🕹️ คำแนะนำการปฏิบัติภารกิจ</h3>
+                            <button onclick="app.closeModal()" class="p-2 text-slate-400 hover:text-white rounded-lg bg-slate-800">✕</button>
+                        </div>
+                        <div class="space-y-3 text-sm text-slate-200">
+                            <p>1. <strong>ลงทะเบียนนักบินอวกาศ:</strong> กรอกชื่อเล่น/รหัสนักเรียน ชั้น ห้อง และรหัสห้องเรียนจากคุณครู (ถ้ามี)</p>
+                            <p>2. <strong>ทำแบบทดสอบก่อนเรียน (Pre-test):</strong> จำนวน 10 ข้อ เพื่อวัดระดับความรู้เริ่มต้น</p>
+                            <p>3. <strong>พิชิตดาวเคราะห์ทั้ง 5 ดวงตามลำดับ:</strong> อ่านบทเรียนสั้น ๆ ก่อนเริ่มทำภารกิจ สะสมคะแนน ดาว (สูงสุด 3 ดาวต่อดาวเคราะห์) และเหรียญรางวัล</p>
+                            <p>4. <strong>ปุ่ม HELP ช่วยเหลือ:</strong> หากติดขัดระหว่างทำภารกิจ สามารถกดปุ่ม <strong>HELP</strong> เพื่อเรียกผู้ช่วยอวกาศมาทบทวนความรู้ได้ตลอดเวลา</p>
+                            <p>5. <strong>ทำแบบทดสอบหลังเรียน (Post-test):</strong> เมื่อพิชิตครบทั้ง 5 ดาวแล้ว ทำแบบทดสอบหลังเรียนเพื่อรับตำแหน่ง <strong>Galactic Master Developer</strong></p>
+                        </div>
+                        <div class="mt-5 text-right">
+                            <button onclick="app.closeModal()" class="px-5 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-semibold">พร้อมออกเดินทาง!</button>
+                        </div>
+                    `;
+                }
+            }
+
+            closeModal() {
+                const overlay = document.getElementById('modal-overlay');
+                overlay.classList.add('hidden');
+                overlay.classList.remove('flex');
+            }
+
+            navigate(view) {
+                soundEngine.playClick();
+                this.currentView = view;
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+                this.render();
+            }
+
+            getRankTitle(score, completedCount) {
+                if (completedCount >= 5 && score >= 400) return "Galactic Master Developer 👑";
+                if (score >= 300) return "Senior Space Developer 🚀";
+                if (score >= 180) return "App Architect Specialist 🛰️";
+                if (score >= 80) return "Junior Space Coder 💻";
+                return "นักฝึกหัดอวกาศ (Cadet) 🧑‍🚀";
+            }
+
+            updateTopNavStats() {
+                const navStats = document.getElementById('nav-student-stats');
+                if (!this.student) {
+                    navStats.classList.add('hidden');
+                    return;
+                }
+                navStats.classList.remove('hidden');
+                navStats.classList.add('flex');
+
+                const totalStars = Object.values(this.student.stars || {}).reduce((a, b) => a + b, 0);
+                const completedCount = (this.student.completedPlanets || []).length;
+                document.getElementById('nav-player-name').textContent = `🧑‍🚀 ${this.student.name} (${this.student.grade})`;
+                document.getElementById('nav-score').textContent = this.student.totalScore || 0;
+                document.getElementById('nav-stars').textContent = totalStars;
+                document.getElementById('nav-rank').textContent = this.getRankTitle(this.student.totalScore || 0, completedCount);
+            }
+
+            // =====================================================================
+            // MAIN ROUTER / VIEW RENDERER
+            // =====================================================================
+            render() {
+                const container = document.getElementById('app-container');
+                switch (this.currentView) {
+                    case 'welcome':
+                        container.innerHTML = this.viewWelcome();
+                        break;
+                    case 'register':
+                        container.innerHTML = this.viewRegister();
+                        break;
+                    case 'pre-post-test':
+                        container.innerHTML = this.viewPrePostTest();
+                        break;
+                    case 'mission-control':
+                        container.innerHTML = this.viewMissionControl();
+                        break;
+                    case 'planet-mission':
+                        container.innerHTML = this.viewPlanetMission();
+                        break;
+                    case 'teacher-login':
+                        container.innerHTML = this.viewTeacherLogin();
+                        break;
+                    case 'teacher-dashboard':
+                        this.renderTeacherDashboard();
+                        break;
+                    default:
+                        container.innerHTML = this.viewWelcome();
+                }
+            }
+
+            // =====================================================================
+            // VIEW 1: WELCOME SCREEN
+            // =====================================================================
+            viewWelcome() {
+                const hasActiveStudent = !!this.student;
+                return `
+                <div class="flex flex-col items-center justify-center text-center py-6 sm:py-12">
+                    <!-- Animated Spaceship Badge -->
+                    <div class="relative mb-6 animate-float">
+                        <div class="w-28 h-28 sm:w-36 sm:h-36 rounded-full bg-gradient-to-tr from-cyan-500/20 via-purple-500/20 to-blue-500/20 border-2 border-cyan-400/50 flex items-center justify-center shadow-[0_0_40px_rgba(0,243,255,0.3)]">
+                            <!-- Custom SVG Spaceship Illustration -->
+                            <svg class="w-16 h-16 sm:w-20 sm:h-20 text-cyan-300" viewBox="0 0 64 64" fill="none">
+                                <path d="M32 6C24 18 20 30 20 42H44C44 30 40 18 32 6Z" fill="url(#shipGrad)" stroke="#00f3ff" stroke-width="2"/>
+                                <path d="M20 34L10 46H20V34Z" fill="#b537f2" stroke="#e879f9" stroke-width="1.5"/>
+                                <path d="M44 34L54 46H44V34Z" fill="#b537f2" stroke="#e879f9" stroke-width="1.5"/>
+                                <circle cx="32" cy="25" r="5" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
+                                <path d="M26 42L32 56L38 42H26Z" fill="#f59e0b"/>
+                                <defs>
+                                    <linearGradient id="shipGrad" x1="32" y1="6" x2="32" y2="42" gradientUnits="userSpaceOnUse">
+                                        <stop stop-color="#38bdf8"/>
+                                        <stop offset="1" stop-color="#4f46e5"/>
+                                    </linearGradient>
+                                </defs>
+                            </svg>
+                        </div>
+                        <span class="absolute -bottom-2 left-1/2 -translate-x-1/2 px-3 py-0.5 rounded-full bg-purple-600 text-[11px] font-bold tracking-wider uppercase shadow-lg">
+                            ปี ค.ศ. 3026
+                        </span>
+                    </div>
+
+                    <!-- Game Title -->
+                    <h2 class="font-orbitron text-3xl sm:text-5xl md:text-6xl font-extrabold tracking-wider bg-gradient-to-r from-cyan-300 via-sky-200 to-purple-400 bg-clip-text text-transparent mb-3 drop-shadow">
+                        SPACE MISSION 3
+                    </h2>
+                    <h3 class="text-xl sm:text-2xl md:text-3xl font-bold text-white mb-4">
+                        ภารกิจพิชิตจักรวาลนักพัฒนาแอป
+                    </h3>
+
+                    <!-- Story Box -->
+                    <div class="space-panel max-w-2xl rounded-2xl p-5 sm:p-6 mb-8 text-slate-200 text-sm sm:text-base leading-relaxed border border-cyan-500/30">
+                        <p class="mb-2 text-cyan-300 font-semibold">📡 สัญญาณขอความช่วยเหลือจากศูนย์บัญชาการจักรวาล!</p>
+                        <p>
+                            ในปี ค.ศ. 3026 ระบบคอมพิวเตอร์และแอปพลิเคชันหลักของสถานีอวกาศทั้ง 5 ดวงเกิดความเสียหาย 
+                            คุณได้รับเลือกเป็นสมาชิกทีม <span class="text-cyan-300 font-semibold">Space Developer</span> 
+                            จงออกเดินทางวิเคราะห์ปัญหา ออกแบบ วางแผนพัฒนา และทดสอบแอปพลิเคชันเพื่อกอบกู้จักรวาลให้กลับมาทำงานได้อีกครั้ง!
+                        </p>
+                    </div>
+
+                    <!-- Primary Action Buttons -->
+                    <div class="flex flex-col sm:flex-row items-center justify-center gap-4 w-full max-w-xl mb-8">
+                        <button onclick="app.navigate('${hasActiveStudent ? 'mission-control' : 'register'}')" 
+                            class="w-full sm:w-auto flex-1 py-4 px-8 rounded-2xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 font-extrabold text-lg tracking-wide shadow-lg shadow-cyan-500/30 btn-glow transition transform hover:scale-105">
+                            🚀 ${hasActiveStudent ? 'เข้าสู่ห้องควบคุมภารกิจต่อ' : 'START MISSION'}
+                        </button>
+                        ${hasActiveStudent ? `
+                        <button onclick="app.navigate('register')" 
+                            class="w-full sm:w-auto py-4 px-6 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold border border-slate-600 transition">
+                            🔄 เปลี่ยนผู้เล่น
+                        </button>` : ''}
+                    </div>
+
+                    <!-- Secondary Buttons -->
+                    <div class="flex flex-wrap items-center justify-center gap-3 text-sm">
+                        <button onclick="app.openModal('howto-play')" class="px-4 py-2.5 rounded-xl space-panel hover:border-cyan-400 text-cyan-200 transition">
+                            🕹️ คำแนะนำการเล่น
+                        </button>
+                        <button onclick="app.openModal('lesson-guide-modal')" class="px-4 py-2.5 rounded-xl space-panel hover:border-purple-400 text-purple-200 transition">
+                            📚 ข้อมูลเกี่ยวกับบทเรียน (ว 4.2 ม.3/1)
+                        </button>
+                    </div>
+                </div>
+                `;
+            }
+
+            // =====================================================================
+            // VIEW 2: STUDENT REGISTRATION
+            // =====================================================================
+            viewRegister() {
+                return `
+                <div class="max-w-lg mx-auto py-4 sm:py-8">
+                    <div class="space-panel rounded-3xl p-6 sm:p-8 border border-cyan-400/40">
+                        <div class="text-center mb-6">
+                            <div class="w-16 h-16 mx-auto mb-3 rounded-2xl bg-cyan-500/20 border border-cyan-400/50 flex items-center justify-center text-3xl">
+                                🧑‍🚀
+                            </div>
+                            <h2 class="text-2xl font-bold text-white">ลงทะเบียนนักบินอวกาศ</h2>
+                            <p class="text-sm text-slate-300 mt-1">กรอกข้อมูลเพื่อบันทึกความก้าวหน้าและคะแนนการเรียนรู้ของคุณ</p>
+                        </div>
+
+                        <form onsubmit="app.handleRegister(event)" class="space-y-4">
+                            <div>
+                                <label class="block text-sm font-medium text-cyan-200 mb-1">ชื่อเล่น หรือ รหัสนักเรียน <span class="text-rose-400">*</span></label>
+                                <input type="text" id="reg-name" required maxlength="40" placeholder="เช่น น้องอวกาศ หรือ เลขที่ 15 ด.ช.ภูผา"
+                                    value="${this.student ? this.student.name : ''}"
+                                    class="w-full px-4 py-3 rounded-xl bg-slate-900/90 border border-slate-700 focus:border-cyan-400 focus:outline-none text-white">
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-sm font-medium text-cyan-200 mb-1">ระดับชั้น <span class="text-rose-400">*</span></label>
+                                    <select id="reg-grade" class="w-full px-4 py-3 rounded-xl bg-slate-900/90 border border-slate-700 focus:border-cyan-400 focus:outline-none text-white">
+                                        <option value="ม.3">มัธยมศึกษาปีที่ 3</option>
+                                        <option value="ม.2">มัธยมศึกษาปีที่ 2</option>
+                                        <option value="ม.1">มัธยมศึกษาปีที่ 1</option>
+                                        <option value="อื่น ๆ">อื่น ๆ</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-cyan-200 mb-1">ห้องเรียน <span class="text-rose-400">*</span></label>
+                                    <input type="text" id="reg-room" required maxlength="10" placeholder="เช่น 3/1"
+                                        value="${this.student ? this.student.room : '3/1'}"
+                                        class="w-full px-4 py-3 rounded-xl bg-slate-900/90 border border-slate-700 focus:border-cyan-400 focus:outline-none text-white">
+                                </div>
+                            </div>
+
+                            <div>
+                                <label class="block text-sm font-medium text-purple-300 mb-1">รหัสเข้าร่วมห้องเรียน (จากคุณครู - ถ้ามี)</label>
+                                <input type="text" id="reg-classcode" maxlength="12" placeholder="เช่น SCI301 (เว้นว่างได้หากเล่นอิสระ)"
+                                    value="${this.student ? (this.student.classCode || '') : ''}"
+                                    class="w-full px-4 py-3 rounded-xl bg-slate-900/90 border border-slate-700 focus:border-purple-400 focus:outline-none text-white uppercase">
+                                <p class="text-xs text-slate-400 mt-1">หากคุณครูสร้างห้องเรียนไว้ ให้กรอกรหัสห้องเพื่อให้คะแนนส่งตรงถึงคุณครู</p>
+                            </div>
+
+                            <div class="pt-3 flex flex-col sm:flex-row gap-3">
+                                <button type="button" onclick="app.navigate('welcome')" class="px-5 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-medium transition">
+                                    ← ย้อนกลับ
+                                </button>
+                                <button type="submit" class="flex-1 py-3 px-6 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 font-bold shadow-lg transition">
+                                    ยืนยันและเข้าสู่ยานอวกาศ 🚀
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+                `;
+            }
+
+            async handleRegister(e) {
+                e.preventDefault();
+                soundEngine.playSuccess();
+                const name = document.getElementById('reg-name').value.trim();
+                const grade = document.getElementById('reg-grade').value;
+                const room = document.getElementById('reg-room').value.trim();
+                const classCode = document.getElementById('reg-classcode').value.trim().toUpperCase();
+
+                if (!name || !room) {
+                    this.showToast("กรุณากรอกชื่อและห้องเรียนให้ครบถ้วน", "error");
+                    return;
+                }
+
+                // Check classroom if classCode is provided
+                if (classCode) {
+                    const foundClass = this.allClassrooms.find(c => c.code === classCode);
+                    if (foundClass) {
+                        if (foundClass.isOpen === false) {
+                            this.showToast(`ห้องเรียน ${foundClass.name} ปิดรับนักเรียนชั่วคราว กรุณาติดต่อคุณครู`, "error");
+                            return;
+                        }
+                        this.classroom = foundClass;
+                        this.showToast(`เชื่อมต่อห้องเรียน "${foundClass.name}" (เวลา ${foundClass.duration || 25} นาที) สำเร็จ!`, "success");
+                    } else {
+                        this.showToast(`บันทึกด้วยรหัสห้อง "${classCode}" (เข้าสู่โหมดภารกิจ)`, "info");
+                    }
+                }
+
+                // Check if returning student with same name & room
+                const existing = this.allStudents.find(s => s.name === name && s.room === room && (s.classCode || '') === classCode);
+                if (existing) {
+                    this.student = existing;
+                    this.showToast(`ยินดีต้อนรับกลับมานักบิน ${name}! โหลดความก้าวหน้าเดิมเรียบร้อย`, "success");
+                } else {
+                    const newId = 'stu_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6);
+                    this.student = {
+                        id: newId,
+                        name,
+                        grade,
+                        room,
+                        classCode,
+                        totalScore: 0,
+                        planetScores: {},
+                        stars: {},
+                        badges: [],
+                        completedPlanets: [],
+                        preTestScore: null,
+                        postTestScore: null,
+                        capstoneProject: null,
+                        questionLog: {}, // { questionId: { correct: boolean, topic: string } }
+                        joinedAt: new Date().toISOString()
+                    };
+                    await this.persistStudent();
+                }
+
+                this.updateTopNavStats();
+
+                // Start timer based on classroom duration or default 25 mins
+                const missionMins = (this.classroom && this.classroom.duration) ? this.classroom.duration : 25;
+                this.startMissionTimer(missionMins);
+
+                // Prompt Pre-test if not taken yet
+                if (this.student.preTestScore === null) {
+                    this.startPrePostTest('pre');
+                } else {
+                    this.navigate('mission-control');
+                }
+            }
+
+            // =====================================================================
+            // VIEW 3: PRE-TEST & POST-TEST ENGINE
+            // =====================================================================
+            startPrePostTest(type) {
+                this.testType = type;
+                this.testIdx = 0;
+                this.testScore = 0;
+                this.testAnswers = [];
+                this.shuffledOptionsMap = {};
+                this.navigate('pre-post-test');
+            }
+
+            getShuffledOptions(qId, options) {
+                if (!this.shuffledOptionsMap[qId]) {
+                    const indexed = options.map((text, origIdx) => ({ text, origIdx }));
+                    for (let i = indexed.length - 1; i > 0; i--) {
+                        const j = Math.floor(Math.random() * (i + 1));
+                        [indexed[i], indexed[j]] = [indexed[j], indexed[i]];
+                    }
+                    this.shuffledOptionsMap[qId] = indexed;
+                }
+                return this.shuffledOptionsMap[qId];
+            }
+
+            viewPrePostTest() {
+                const questions = this.testType === 'pre' ? this.curriculum.preTest : this.curriculum.postTest;
+                const isFinished = this.testIdx >= questions.length;
+                const title = this.testType === 'pre' ? 'แบบทดสอบก่อนเรียน (Pre-test)' : 'แบบทดสอบหลังเรียน (Post-test)';
+
+                if (isFinished) {
+                    const total = questions.length;
+                    const percent = Math.round((this.testScore / total) * 100);
+                    const evalText = this.getEvaluationCriteria(percent);
+
+                    return `
+                    <div class="max-w-2xl mx-auto py-4">
+                        <div class="space-panel rounded-3xl p-6 sm:p-8 text-center border border-cyan-400/40">
+                            <div class="text-5xl mb-3">${this.testType === 'pre' ? '📋' : '🎓'}</div>
+                            <h2 class="text-2xl sm:text-3xl font-bold text-white mb-2">สรุปผล${title}</h2>
+                            <p class="text-slate-300 text-sm mb-6">นักบิน: ${this.student.name} | ชั้น ${this.student.grade} ห้อง ${this.student.room}</p>
+
+                            <div class="grid grid-cols-2 gap-4 max-w-md mx-auto mb-6">
+                                <div class="p-4 rounded-2xl bg-slate-900/90 border border-cyan-500/30">
+                                    <div class="text-xs text-slate-400">คะแนนที่ได้</div>
+                                    <div class="text-3xl font-extrabold text-cyan-300 mt-1">${this.testScore} / ${total}</div>
+                                </div>
+                                <div class="p-4 rounded-2xl bg-slate-900/90 border border-purple-500/30">
+                                    <div class="text-xs text-slate-400">ระดับผลการประเมิน</div>
+                                    <div class="text-xl font-bold text-purple-300 mt-2">${evalText.label} (${percent}%)</div>
+                                </div>
+                            </div>
+
+                            ${this.testType === 'post' && this.student.preTestScore !== null ? `
+                            <div class="p-4 rounded-2xl bg-emerald-950/50 border border-emerald-500/40 mb-6 text-sm text-emerald-200">
+                                📊 <strong>เปรียบเทียบพัฒนาการ:</strong> ก่อนเรียนได้ <strong>${this.student.preTestScore}/${total}</strong> คะแนน → หลังเรียนได้ <strong>${this.testScore}/${total}</strong> คะแนน 
+                                (${this.testScore >= this.student.preTestScore ? `เพิ่มขึ้น +${this.testScore - this.student.preTestScore} คะแนน! 🎉` : 'ทบทวนภารกิจเพิ่มเติมได้ตลอดเวลา'})
+                            </div>
+                            ` : ''}
+
+                            <div class="p-4 rounded-2xl bg-slate-800/70 text-left text-sm text-slate-200 mb-6">
+                                <p class="font-semibold text-amber-300 mb-1">💬 ข้อเสนอแนะเพื่อการเรียนรู้:</p>
+                                <p>${evalText.feedback}</p>
+                            </div>
+
+                            <button onclick="app.navigate('mission-control')" class="w-full sm:w-auto px-8 py-3.5 rounded-2xl bg-gradient-to-r from-cyan-500 to-blue-600 text-slate-950 font-bold text-base shadow-lg hover:scale-105 transition">
+                                เข้าสู่ห้องควบคุมภารกิจ (Mission Control) 🚀
+                            </button>
+                        </div>
+                    </div>
+                    `;
+                }
+
+                const q = questions[this.testIdx];
+                const shuffled = this.getShuffledOptions(q.id, q.options);
+                const progress = Math.round((this.testIdx / questions.length) * 100);
+
+                return `
+                <div class="max-w-3xl mx-auto py-2">
+                    <div class="space-panel rounded-3xl p-5 sm:p-8 border border-cyan-500/30">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                            <span class="px-3 py-1 rounded-full bg-cyan-500/20 text-cyan-300 text-xs font-semibold border border-cyan-500/30">
+                                ${title}
+                            </span>
+                            <span class="text-sm font-semibold text-slate-300">ข้อที่ ${this.testIdx + 1} / ${questions.length}</span>
+                        </div>
+
+                        <!-- Progress Bar -->
+                        <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden mb-6">
+                            <div class="h-full bg-gradient-to-r from-cyan-400 to-purple-500 transition-all duration-300" style="width: ${progress}%"></div>
+                        </div>
+
+                        <h3 class="text-lg sm:text-xl font-semibold text-white leading-relaxed mb-6">
+                            ${this.testIdx + 1}. ${q.question}
+                        </h3>
+
+                        <div class="space-y-3" id="test-options-container">
+                            ${shuffled.map((opt, idx) => `
+                                <button onclick="app.submitPrePostAnswer(${opt.origIdx})" 
+                                    class="w-full text-left p-4 rounded-2xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700 hover:border-cyan-400 text-slate-100 transition flex items-start gap-3">
+                                    <span class="w-7 h-7 rounded-lg bg-slate-800 border border-slate-600 flex items-center justify-center text-xs font-bold text-cyan-300 shrink-0 mt-0.5">
+                                        ${['ก', 'ข', 'ค', 'ง'][idx]}
+                                    </span>
+                                    <span class="text-sm sm:text-base leading-relaxed">${opt.text}</span>
+                                </button>
+                            `).join('')}
+                        </div>
+
+                        ${this.testType === 'pre' ? `
+                        <div class="mt-6 text-right">
+                            <button onclick="app.navigate('mission-control')" class="text-xs text-slate-400 hover:text-slate-200 underline">
+                                ข้ามไปหน้าภารกิจก่อน (สามารถกลับมาทำทีหลังได้)
+                            </button>
+                        </div>` : ''}
+                    </div>
+                </div>
+                `;
+            }
+
+            async submitPrePostAnswer(selectedOrigIdx) {
+                const questions = this.testType === 'pre' ? this.curriculum.preTest : this.curriculum.postTest;
+                const q = questions[this.testIdx];
+                const isCorrect = selectedOrigIdx === q.correctIndex;
+
+                if (isCorrect) {
+                    this.testScore++;
+                    soundEngine.playSuccess();
+                } else {
+                    soundEngine.playError();
+                }
+
+                this.testAnswers.push({ qId: q.id, isCorrect });
+                this.testIdx++;
+
+                if (this.testIdx >= questions.length) {
+                    if (this.testType === 'pre') {
+                        this.student.preTestScore = this.testScore;
+                    } else {
+                        this.student.postTestScore = this.testScore;
+                        this.student.totalScore = (this.student.totalScore || 0) + (this.testScore * 5);
+                    }
+                    await this.persistStudent();
+                }
+                this.render();
+            }
+
+            getEvaluationCriteria(percent) {
+                if (percent >= 80) return { label: "ยอดเยี่ยม", feedback: "คุณมีความเข้าใจหลักการพัฒนาแอปพลิเคชันอย่างลึกซึ้ง พร้อมต่อยอดสร้างสรรค์นวัตกรรมได้จริง!" };
+                if (percent >= 70) return { label: "ดีมาก", feedback: "คุณเข้าใจขั้นตอนสำคัญของการพัฒนาแอปพลิเคชันเป็นอย่างดี ลองทบทวนรายละเอียดบางจุดจะสมบูรณ์แบบยิ่งขึ้น" };
+                if (percent >= 60) return { label: "ดี", feedback: "คุณมีพื้นฐานที่ดีแล้ว แนะนำให้ทบทวนเนื้อหาในดาวเคราะห์ที่ยังได้ดาวไม่ครบเพื่อเพิ่มความแม่นยำ" };
+                if (percent >= 50) return { label: "พอใช้", feedback: "เริ่มต้นได้ดี! ลองกดปุ่ม HELP ศึกษาบทเรียนสั้น ๆ ในแต่ละดาวเคราะห์อีกครั้งเพื่อเสริมความเข้าใจ" };
+                return { label: "ควรทบทวนบทเรียน", feedback: "ไม่ต้องกังวล! การเรียนรู้คือการฝึกฝน ลองกลับไปทบทวนบทเรียนทั้ง 5 ดาวเคราะห์ทีละขั้นตอน แล้วกลับมาท้าทายใหม่นะ" };
+            }
+
+            // =====================================================================
+            // VIEW 4: MISSION CONTROL (5-PLANET UNIVERSE MAP)
+            // =====================================================================
+            viewMissionControl() {
+                if (!this.student) {
+                    this.navigate('register');
+                    return '';
+                }
+
+                const completed = this.student.completedPlanets || [];
+                const totalStars = Object.values(this.student.stars || {}).reduce((a, b) => a + b, 0);
+                const progressPercent = Math.round((completed.length / 5) * 100);
+                const all5Done = completed.length >= 5;
+
+                return `
+                <div class="space-y-6">
+                    <!-- Top Mission Status Dashboard -->
+                    <div class="space-panel rounded-3xl p-5 sm:p-6 border border-cyan-500/30">
+                        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                            <div>
+                                <div class="flex items-center gap-2 text-xs text-cyan-300 font-semibold uppercase tracking-wider mb-1">
+                                    <span>🛸 ศูนย์บัญชาการภารกิจ (Mission Control)</span>
+                                    ${this.student.classCode ? `<span class="px-2 py-0.5 rounded bg-purple-500/20 border border-purple-400/40 text-purple-200">ห้อง: ${this.student.classCode}</span>` : ''}
+                                </div>
+                                <h2 class="text-xl sm:text-2xl font-bold text-white">
+                                    ยินดีต้อนรับ, นักบิน ${this.student.name}
+                                </h2>
+                                <p class="text-xs sm:text-sm text-slate-300 mt-0.5">
+                                    ตำแหน่งปัจจุบัน: <span class="text-amber-300 font-semibold">${this.getRankTitle(this.student.totalScore || 0, completed.length)}</span>
+                                </p>
+                            </div>
+
+                            <!-- Stats Cards -->
+                            <div class="grid grid-cols-3 gap-2.5 sm:gap-4">
+                                <div class="p-3 rounded-2xl bg-slate-900/90 border border-slate-700 text-center">
+                                    <div class="text-[11px] text-slate-400">ภารกิจสำเร็จ</div>
+                                    <div class="text-lg sm:text-xl font-extrabold text-cyan-300">${completed.length}/5</div>
+                                </div>
+                                <div class="p-3 rounded-2xl bg-slate-900/90 border border-slate-700 text-center">
+                                    <div class="text-[11px] text-slate-400">คะแนนรวม</div>
+                                    <div class="text-lg sm:text-xl font-extrabold text-amber-400">${this.student.totalScore || 0}</div>
+                                </div>
+                                <div class="p-3 rounded-2xl bg-slate-900/90 border border-slate-700 text-center">
+                                    <div class="text-[11px] text-slate-400">ดาวสะสม</div>
+                                    <div class="text-lg sm:text-xl font-extrabold text-yellow-300">⭐ ${totalStars}/15</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Energy / Journey Progress Bar -->
+                        <div class="mt-5">
+                            <div class="flex justify-between text-xs text-slate-300 mb-1.5">
+                                <span>⚡ พลังงานการกอบกู้จักรวาล (ความก้าวหน้าการเดินทาง)</span>
+                                <span class="font-bold text-cyan-300">${progressPercent}%</span>
+                            </div>
+                            <div class="w-full h-3 bg-slate-900 rounded-full overflow-hidden border border-slate-700">
+                                <div class="h-full bg-gradient-to-r from-cyan-400 via-blue-500 to-purple-500 transition-all duration-500" style="width: ${progressPercent}%"></div>
+                            </div>
+                        </div>
+
+                        <!-- Pre/Post Test Action Strip -->
+                        <div class="mt-5 pt-4 border-t border-slate-800 flex flex-wrap items-center justify-between gap-3 text-xs sm:text-sm">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <button onclick="app.startPrePostTest('pre')" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-slate-700 transition">
+                                    📝 แบบทดสอบก่อนเรียน ${this.student.preTestScore !== null ? `(ได้ ${this.student.preTestScore}/10)` : '(ยังไม่ทำ)'}
+                                </button>
+                                <button onclick="app.startPrePostTest('post')" class="px-3.5 py-2 rounded-xl ${all5Done ? 'bg-gradient-to-r from-emerald-500 to-teal-600 text-slate-950 font-bold btn-glow' : 'bg-slate-800 hover:bg-slate-700 text-purple-300 border border-slate-700'} transition">
+                                    🎓 แบบทดสอบหลังเรียน ${this.student.postTestScore !== null ? `(ได้ ${this.student.postTestScore}/10)` : ''}
+                                </button>
+                            </div>
+                            <button onclick="app.navigate('welcome')" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-400 border border-slate-800 transition">
+                                🏠 กลับหน้าหลัก
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Badges Showcase -->
+                    ${(this.student.badges && this.student.badges.length > 0) ? `
+                    <div class="space-panel rounded-2xl p-4 border border-amber-500/30 flex flex-wrap items-center gap-3">
+                        <span class="text-xs font-bold text-amber-300">🏅 ตราสัญลักษณ์ที่ได้รับ:</span>
+                        ${this.student.badges.map(b => `
+                            <span class="px-3 py-1 rounded-full bg-amber-500/15 border border-amber-400/40 text-amber-200 text-xs font-medium">
+                                ${b}
+                            </span>
+                        `).join('')}
+                    </div>` : ''}
+
+                    <!-- 5 Planets Grid -->
+                    <div>
+                        <h3 class="text-lg font-bold text-white mb-4 flex items-center gap-2">
+                            <span>🌌 แผนที่จักรวาลทั้ง 5 ดาวเคราะห์</span>
+                            <span class="text-xs font-normal text-slate-400">(ผ่านภารกิจตามลำดับเพื่อปลดล็อกดาวดวงถัดไป)</span>
+                        </h3>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                            ${this.curriculum.planets.map((planet, index) => {
+                                const isUnlocked = index === 0 || completed.includes(planet.id - 1) || completed.includes(planet.id);
+                                const isDone = completed.includes(planet.id);
+                                const pStars = (this.student.stars && this.student.stars[planet.id]) || 0;
+                                const pScore = (this.student.planetScores && this.student.planetScores[planet.id]) || 0;
+
+                                return `
+                                <div class="space-panel rounded-3xl p-5 flex flex-col justify-between transition duration-300 relative overflow-hidden ${isUnlocked ? 'hover:-translate-y-1 border-cyan-400/40' : 'opacity-65 border-slate-800'}">
+                                    <!-- Planet Visual Header -->
+                                    <div>
+                                        <div class="flex items-start justify-between gap-3 mb-4">
+                                            <div class="w-14 h-14 rounded-2xl bg-gradient-to-br ${planet.color} flex items-center justify-center text-2xl shadow-lg shrink-0">
+                                                ${isUnlocked ? planet.badgeIcon : '🔒'}
+                                            </div>
+                                            <div class="text-right">
+                                                <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold ${isDone ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : (isUnlocked ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/40' : 'bg-slate-800 text-slate-400')}">
+                                                    ${isDone ? '✅ ภารกิจสำเร็จ' : (isUnlocked ? '🚀 พร้อมปฏิบัติการ' : '🔒 ยังไม่ปลดล็อก')}
+                                                </span>
+                                                <div class="mt-1.5 text-sm">
+                                                    ${[1, 2, 3].map(s => `<span class="${s <= pStars ? 'text-yellow-300' : 'text-slate-600'}">★</span>`).join('')}
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div class="font-orbitron text-xs font-bold text-cyan-300 tracking-wider">${planet.code}</div>
+                                        <h4 class="text-lg font-bold text-white mt-0.5">${planet.thaiTitle}</h4>
+                                        <p class="text-xs text-slate-300 mt-1 leading-relaxed">${planet.subtitle}</p>
+                                    </div>
+
+                                    <div class="mt-5 pt-4 border-t border-slate-800/80 flex items-center justify-between gap-2">
+                                        <span class="text-xs text-slate-400">คะแนนสูงสุด: <strong class="text-amber-300">${pScore}</strong></span>
+                                        <button onclick="app.enterPlanet(${planet.id})" ${!isUnlocked ? 'disabled' : ''}
+                                            class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition ${isUnlocked ? 'bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 shadow-md' : 'bg-slate-800 text-slate-500 cursor-not-allowed'}">
+                                            ${isDone ? 'เล่นซ้ำ / ทบทวน' : (isUnlocked ? 'ลงจอดที่ดาวนี้ →' : 'ต้องผ่านดาวก่อนหน้า')}
+                                        </button>
+                                    </div>
+                                </div>
+                                `;
+                            }).join('')}
+                        </div>
+                    </div>
+                </div>
+                `;
+            }
+
+            // =====================================================================
+            // VIEW 5: PLANET MISSION (MINI-LESSON + INTERACTIVE ACTIVITIES + CAPSTONE)
+            // =====================================================================
+            enterPlanet(planetId) {
+                if (this.isTimeUp) {
+                    this.showToast("⏰ หมดเวลาทำภารกิจแล้ว คุณสามารถดูผลคะแนนหรือทำแบบทดสอบหลังเรียนได้", "warning");
+                    return;
+                }
+                this.activePlanetId = planetId;
+                this.activeStep = 'lesson';
+                this.activeQuestionIdx = 0;
+                this.planetTempScore = 0;
+                this.planetMaxScore = 0;
+                this.shuffledOptionsMap = {};
+                this.matchingSelection = { left: null, matched: [] };
+                this.sequenceOrder = [];
+                this.navigate('planet-mission');
+            }
+
+            startPlanetActivities() {
+                soundEngine.playClick();
+                this.activeStep = 'quiz';
+                this.activeQuestionIdx = 0;
+                this.planetTempScore = 0;
+                this.prepareCurrentActivity();
+                this.render();
+            }
+
+            prepareCurrentActivity() {
+                const planet = this.curriculum.planets.find(p => p.id === this.activePlanetId);
+                if (!planet || planet.isCapstone) return;
+                const act = planet.activities[this.activeQuestionIdx];
+                if (!act) return;
+
+                if (act.type === 'matching') {
+                    // Shuffle right side items
+                    const rightItems = act.pairs.map((p, idx) => ({ text: p.right, pairIdx: idx }));
+                    for (let i = rightItems.length - 1; i > 0; i--) {
+                        const j = Math.floor(Math.random() * (i + 1));
+                        [rightItems[i], rightItems[j]] = [rightItems[j], rightItems[i]];
+                    }
+                    this.matchingSelection = { left: null, matched: [], shuffledRight: rightItems };
+                } else if (act.type === 'sequence') {
+                    // Shuffle items for user to reorder
+                    const arr = act.items.map((text, correctPos) => ({ text, correctPos }));
+                    for (let i = arr.length - 1; i > 0; i--) {
+                        const j = Math.floor(Math.random() * (i + 1));
+                        [arr[i], arr[j]] = [arr[j], arr[i]];
+                    }
+                    this.sequenceOrder = arr;
+                }
+            }
+
+            viewPlanetMission() {
+                const planet = this.curriculum.planets.find(p => p.id === this.activePlanetId);
+                if (!planet) return this.viewMissionControl();
+
+                // Top Header Bar inside Planet
+                const headerHtml = `
+                <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+                    <button onclick="app.navigate('mission-control')" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs sm:text-sm border border-slate-700 transition">
+                        ← กลับแผนที่จักรวาล
+                    </button>
+                    <div class="text-center">
+                        <span class="font-orbitron text-xs font-bold text-cyan-300">${planet.code}</span>
+                        <h2 class="text-lg sm:text-xl font-bold text-white">${planet.thaiTitle}</h2>
+                    </div>
+                    <button onclick="app.openModal('help-planet', ${planet.id})" class="px-4 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-400/50 text-xs sm:text-sm font-bold transition">
+                        🆘 HELP / คำใบ้
+                    </button>
+                </div>
+                `;
+
+                // STEP 1: MINI-LESSON BEFORE MISSION
+                if (this.activeStep === 'lesson') {
+                    return `
+                    <div class="max-w-3xl mx-auto">
+                        ${headerHtml}
+                        <div class="space-panel rounded-3xl p-6 sm:p-8 border border-cyan-400/40">
+                            <div class="flex items-center gap-3 mb-4">
+                                <div class="w-12 h-12 rounded-2xl bg-gradient-to-br ${planet.color} flex items-center justify-center text-2xl shrink-0">
+                                    ${planet.badgeIcon}
+                                </div>
+                                <div>
+                                    <span class="text-xs text-cyan-300 font-semibold">📚 เตรียมความพร้อมก่อนปฏิบัติภารกิจ</span>
+                                    <h3 class="text-lg sm:text-xl font-bold text-white">${planet.lesson.title}</h3>
+                                </div>
+                            </div>
+
+                            <p class="text-slate-200 text-sm sm:text-base leading-relaxed mb-5">
+                                ${planet.lesson.summary}
+                            </p>
+
+                            <div class="bg-slate-900/90 rounded-2xl p-4 sm:p-5 border border-slate-700 space-y-2.5 mb-5">
+                                <h4 class="font-bold text-cyan-300 text-sm">📌 สรุปองค์ความรู้สำคัญ:</h4>
+                                ${planet.lesson.keyPoints.map(pt => `
+                                    <p class="text-sm text-slate-200 leading-relaxed">• ${pt}</p>
+                                `).join('')}
+                            </div>
+
+                            <div class="bg-purple-950/40 rounded-2xl p-4 border border-purple-500/30 text-sm text-purple-200 mb-6">
+                                <strong>🌍 ตัวอย่างการประยุกต์ใช้ในชีวิตประจำวัน:</strong><br>
+                                <span class="mt-1 inline-block">${planet.lesson.realWorldExample}</span>
+                            </div>
+
+                            <button onclick="app.startPlanetActivities()" class="w-full py-4 rounded-2xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 font-extrabold text-base sm:text-lg shadow-lg transition transform hover:scale-[1.01]">
+                                เข้าใจบทเรียนแล้ว เริ่มปฏิบัติภารกิจ! 🚀
+                            </button>
+                        </div>
+                    </div>
+                    `;
+                }
+
+                // STEP 3: PLANET MISSION RESULT
+                if (this.activeStep === 'result') {
+                    const ratio = this.planetMaxScore > 0 ? (this.planetTempScore / this.planetMaxScore) : 1;
+                    const starsEarned = ratio >= 0.85 ? 3 : (ratio >= 0.6 ? 2 : 1);
+
+                    return `
+                    <div class="max-w-2xl mx-auto">
+                        ${headerHtml}
+                        <div class="space-panel rounded-3xl p-6 sm:p-8 text-center border border-emerald-400/50">
+                            <div class="text-5xl mb-2 animate-bounce">${planet.badgeIcon}</div>
+                            <h3 class="text-2xl sm:text-3xl font-extrabold text-emerald-300 mb-1">ภารกิจ ${planet.code} สำเร็จ!</h3>
+                            <p class="text-slate-300 text-sm mb-5">คุณได้กอบกู้ระบบของ${planet.thaiTitle}เรียบร้อยแล้ว</p>
+
+                            <div class="text-3xl sm:text-4xl mb-5 tracking-widest">
+                                ${[1, 2, 3].map(s => `<span class="${s <= starsEarned ? 'text-yellow-300 drop-shadow' : 'text-slate-700'}">★</span>`).join('')}
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-4 max-w-md mx-auto mb-6">
+                                <div class="p-4 rounded-2xl bg-slate-900/90 border border-slate-700">
+                                    <div class="text-xs text-slate-400">คะแนนภารกิจนี้</div>
+                                    <div class="text-2xl font-extrabold text-amber-400 mt-1">+${this.planetTempScore}</div>
+                                </div>
+                                <div class="p-4 rounded-2xl bg-slate-900/90 border border-slate-700">
+                                    <div class="text-xs text-slate-400">เหรียญตราที่ได้รับ</div>
+                                    <div class="text-sm font-bold text-cyan-300 mt-2">${planet.badgeName}</div>
+                                </div>
+                            </div>
+
+                            <div class="flex flex-col sm:flex-row justify-center gap-3">
+                                <button onclick="app.navigate('mission-control')" class="px-6 py-3.5 rounded-2xl bg-gradient-to-r from-cyan-500 to-blue-600 text-slate-950 font-bold shadow-lg hover:scale-105 transition">
+                                    เดินทางสู่ดาวดวงถัดไป 🚀
+                                </button>
+                                ${planet.id === 5 ? `
+                                <button onclick="app.startPrePostTest('post')" class="px-6 py-3.5 rounded-2xl bg-gradient-to-r from-purple-500 to-pink-600 text-white font-bold shadow-lg hover:scale-105 transition">
+                                    ทำแบบทดสอบหลังเรียน (Post-test) 🎓
+                                </button>` : ''}
+                            </div>
+                        </div>
+                    </div>
+                    `;
+                }
+
+                // STEP 2A: PLANET 5 CAPSTONE PROJECT FORM
+                if (planet.isCapstone) {
+                    const prev = this.student.capstoneProject || {};
+                    return `
+                    <div class="max-w-3xl mx-auto">
+                        ${headerHtml}
+                        <div class="space-panel rounded-3xl p-6 sm:p-8 border border-purple-400/40">
+                            <div class="p-4 rounded-2xl bg-purple-950/40 border border-purple-500/30 mb-6 text-sm text-purple-100">
+                                <strong>🌌 สถานการณ์ภารกิจสุดท้าย:</strong> "ประชากรบนดาวกาแล็กซีกำลังประสบปัญหาในการบริหารจัดการทรัพยากร นักเรียนได้รับมอบหมายให้พัฒนาแนวคิดแอปพลิเคชันเพื่อช่วยแก้ไขปัญหาดังกล่าว"
+                            </div>
+
+                            <form onsubmit="app.submitCapstone(event)" class="space-y-4 text-sm">
+                                <div>
+                                    <label class="block font-semibold text-cyan-300 mb-1">1. เลือกหัวข้อแอปพลิเคชันที่ต้องการพัฒนา <span class="text-rose-400">*</span></label>
+                                    <select id="cap-topic" class="w-full px-4 py-3 rounded-xl bg-slate-900 border border-slate-700 text-white focus:border-cyan-400 focus:outline-none">
+                                        <option value="แอปพลิเคชันจัดการอาหารและลดขยะอาหาร" ${prev.topic === 'แอปพลิเคชันจัดการอาหารและลดขยะอาหาร' ? 'selected' : ''}>🍱 แอปพลิเคชันจัดการอาหารและลดขยะอาหาร</option>
+                                        <option value="แอปพลิเคชันแจ้งเตือนภัยพิบัติฉุกเฉิน" ${prev.topic === 'แอปพลิเคชันแจ้งเตือนภัยพิบัติฉุกเฉิน' ? 'selected' : ''}>🚨 แอปพลิเคชันแจ้งเตือนภัยพิบัติฉุกเฉิน</option>
+                                        <option value="แอปพลิเคชันจัดการพลังงานและประหยัดไฟฟ้า" ${prev.topic === 'แอปพลิเคชันจัดการพลังงานและประหยัดไฟฟ้า' ? 'selected' : ''}>⚡ แอปพลิเคชันจัดการพลังงานและประหยัดไฟฟ้า</option>
+                                        <option value="แอปพลิเคชันบันทึกข้อมูลทรัพยากรและรีไซเคิล" ${prev.topic === 'แอปพลิเคชันบันทึกข้อมูลทรัพยากรและรีไซเคิล' ? 'selected' : ''}>♻️ แอปพลิเคชันบันทึกข้อมูลทรัพยากรและรีไซเคิล</option>
+                                        <option value="แอปพลิเคชันช่วยเหลือการเรียนรู้และจัดตารางอ่านหนังสือ" ${prev.topic === 'แอปพลิเคชันช่วยเหลือการเรียนรู้และจัดตารางอ่านหนังสือ' ? 'selected' : ''}>📚 แอปพลิเคชันช่วยเหลือการเรียนรู้และจัดตารางอ่านหนังสือ</option>
+                                    </select>
+                                </div>
+
+                                <div>
+                                    <label class="block font-semibold text-cyan-300 mb-1">2. ตั้งชื่อแอปพลิเคชันของคุณ <span class="text-rose-400">*</span></label>
+                                    <input type="text" id="cap-appname" required placeholder="เช่น EcoSpace Save, FoodAlert 3026"
+                                        value="${prev.appName || ''}"
+                                        class="w-full px-4 py-3 rounded-xl bg-slate-900 border border-slate-700 text-white focus:border-cyan-400 focus:outline-none">
+                                </div>
+
+                                <div>
+                                    <label class="block font-semibold text-cyan-300 mb-1">3. ระบุปัญหาที่ต้องการแก้ไขและกลุ่มผู้ใช้งานหลัก (Problem & Target Users) <span class="text-rose-400">*</span></label>
+                                    <textarea id="cap-problem" rows="2" required placeholder="อธิบายว่าใครกำลังเจอปัญหาอะไร และส่งผลกระทบอย่างไร..."
+                                        class="w-full px-4 py-3 rounded-xl bg-slate-900 border border-slate-700 text-white focus:border-cyan-400 focus:outline-none">${prev.problem || ''}</textarea>
+                                </div>
+
+                                <div>
+                                    <label class="block font-semibold text-cyan-300 mb-1">4. ความสามารถหลักของแอป (Features) และข้อมูลนำเข้า (Input) <span class="text-rose-400">*</span></label>
+                                    <textarea id="cap-features" rows="2" required placeholder="แอปทำอะไรได้บ้าง และผู้ใช้ต้องกรอกข้อมูลอะไรบ้าง..."
+                                        class="w-full px-4 py-3 rounded-xl bg-slate-900 border border-slate-700 text-white focus:border-cyan-400 focus:outline-none">${prev.features || ''}</textarea>
+                                </div>
+
+                                <div>
+                                    <label class="block font-semibold text-cyan-300 mb-1">5. การออกแบบแนวคิดการทำงานและหน้าจอ (UI & Workflow) <span class="text-rose-400">*</span></label>
+                                    <textarea id="cap-design" rows="2" required placeholder="อธิบายขั้นตอนการใช้งานตั้งแต่เปิดแอปจนได้รับผลลัพธ์..."
+                                        class="w-full px-4 py-3 rounded-xl bg-slate-900 border border-slate-700 text-white focus:border-cyan-400 focus:outline-none">${prev.design || ''}</textarea>
+                                </div>
+
+                                <div>
+                                    <label class="block font-semibold text-cyan-300 mb-1">6. แผนการพัฒนาและแนวทางการทดสอบแอปพลิเคชัน (Plan & Testing) <span class="text-rose-400">*</span></label>
+                                    <textarea id="cap-testing" rows="2" required placeholder="แบ่งขั้นตอนการทำงานอย่างไร และจะทดสอบข้อผิดพลาดในจุดใดบ้าง..."
+                                        class="w-full px-4 py-3 rounded-xl bg-slate-900 border border-slate-700 text-white focus:border-cyan-400 focus:outline-none">${prev.testing || ''}</textarea>
+                                </div>
+
+                                <button type="submit" class="w-full py-4 rounded-2xl bg-gradient-to-r from-pink-500 via-purple-500 to-cyan-500 text-white font-extrabold text-base shadow-lg hover:opacity-95 transition">
+                                    ส่งผลงานและพิชิตจักรวาลนักพัฒนาแอป! 👑
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                    `;
+                }
+
+                // STEP 2B: INTERACTIVE ACTIVITIES FOR PLANETS 1 - 4
+                const activities = planet.activities;
+                const act = activities[this.activeQuestionIdx];
+                const progress = Math.round((this.activeQuestionIdx / activities.length) * 100);
+
+                let activityBody = '';
+
+                if (act.type === 'mcq') {
+                    const shuffled = this.getShuffledOptions(`${planet.id}_${this.activeQuestionIdx}`, act.options);
+                    activityBody = `
+                        <div class="space-y-3" id="act-mcq-list">
+                            ${shuffled.map((opt, idx) => `
+                                <button onclick="app.handleMcqChoice(${opt.origIdx})" 
+                                    class="w-full text-left p-4 rounded-2xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700 hover:border-cyan-400 text-slate-100 transition flex items-start gap-3">
+                                    <span class="w-7 h-7 rounded-lg bg-slate-800 border border-slate-600 flex items-center justify-center text-xs font-bold text-cyan-300 shrink-0 mt-0.5">
+                                        ${['ก', 'ข', 'ค', 'ง'][idx]}
+                                    </span>
+                                    <span class="text-sm sm:text-base leading-relaxed">${opt.text}</span>
+                                </button>
+                            `).join('')}
+                        </div>
+                    `;
+                } else if (act.type === 'matching') {
+                    const matchedLeftIndices = this.matchingSelection.matched.map(m => m.leftIdx);
+                    const matchedRightIndices = this.matchingSelection.matched.map(m => m.rightPairIdx);
+
+                    activityBody = `
+                        <p class="text-xs text-cyan-300 mb-3">👆 วิธีเล่น: แตะเลือกหัวข้อทางฝั่งซ้าย แล้วแตะเลือกคำอธิบายที่คู่กันทางฝั่งขวา</p>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <!-- Left Column -->
+                            <div class="space-y-2.5">
+                                <div class="text-xs font-bold text-slate-400 uppercase">หัวข้อ / องค์ประกอบ</div>
+                                ${act.pairs.map((p, idx) => {
+                                    const isMatched = matchedLeftIndices.includes(idx);
+                                    const isSelected = this.matchingSelection.left === idx;
+                                    return `
+                                    <button onclick="app.selectMatchLeft(${idx})" ${isMatched ? 'disabled' : ''}
+                                        class="w-full text-left p-3.5 rounded-xl border text-sm font-medium transition ${isMatched ? 'bg-emerald-950/60 border-emerald-500/50 text-emerald-300 opacity-75' : (isSelected ? 'bg-cyan-900/60 border-cyan-400 text-white ring-2 ring-cyan-400/50' : 'bg-slate-900 border-slate-700 text-slate-200 hover:border-cyan-400')}">
+                                        ${isMatched ? '✅ ' : ''}${p.left}
+                                    </button>
+                                    `;
+                                }).join('')}
+                            </div>
+                            <!-- Right Column -->
+                            <div class="space-y-2.5">
+                                <div class="text-xs font-bold text-slate-400 uppercase">ความหมาย / หน้าที่</div>
+                                ${(this.matchingSelection.shuffledRight || []).map((item) => {
+                                    const isMatched = matchedRightIndices.includes(item.pairIdx);
+                                    return `
+                                    <button onclick="app.selectMatchRight(${item.pairIdx})" ${isMatched ? 'disabled' : ''}
+                                        class="w-full text-left p-3.5 rounded-xl border text-sm transition ${isMatched ? 'bg-emerald-950/60 border-emerald-500/50 text-emerald-300 opacity-75' : 'bg-slate-900 border-slate-700 text-slate-200 hover:border-purple-400'}">
+                                        ${isMatched ? '✅ ' : ''}${item.text}
+                                    </button>
+                                    `;
+                                }).join('')}
+                            </div>
+                        </div>
+                    `;
+                } else if (act.type === 'sequence') {
+                    activityBody = `
+                        <p class="text-xs text-cyan-300 mb-3">👆 วิธีเล่น: กดปุ่ม <strong>ขึ้น (▲)</strong> หรือ <strong>ลง (▼)</strong> เพื่อจัดเรียงลำดับขั้นตอนจากบนลงล่างให้ถูกต้อง (รองรับทั้งคอมพิวเตอร์และมือถือ)</p>
+                        <div class="space-y-2.5 mb-5">
+                            ${this.sequenceOrder.map((item, idx) => `
+                                <div class="p-3.5 rounded-xl bg-slate-900/95 border border-slate-700 flex items-center justify-between gap-3">
+                                    <div class="flex items-center gap-3">
+                                        <span class="w-7 h-7 rounded-lg bg-cyan-500/20 border border-cyan-400/40 text-cyan-300 font-bold text-xs flex items-center justify-center shrink-0">
+                                            ${idx + 1}
+                                        </span>
+                                        <span class="text-sm text-slate-100">${item.text}</span>
+                                    </div>
+                                    <div class="flex items-center gap-1 shrink-0">
+                                        <button onclick="app.moveSequenceItem(${idx}, -1)" ${idx === 0 ? 'disabled' : ''}
+                                            class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-30 text-cyan-300 text-xs font-bold" title="เลื่อนขึ้น">
+                                            ▲
+                                        </button>
+                                        <button onclick="app.moveSequenceItem(${idx}, 1)" ${idx === this.sequenceOrder.length - 1 ? 'disabled' : ''}
+                                            class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-30 text-cyan-300 text-xs font-bold" title="เลื่อนลง">
+                                            ▼
+                                        </button>
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+                        <button onclick="app.checkSequenceAnswer()" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-cyan-500 to-blue-600 text-slate-950 font-bold text-sm sm:text-base shadow-lg">
+                            ตรวจสอบลำดับขั้นตอน ✓
+                        </button>
+                    `;
+                }
+
+                return `
+                <div class="max-w-3xl mx-auto">
+                    ${headerHtml}
+                    <div class="space-panel rounded-3xl p-5 sm:p-8 border border-cyan-500/30">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                            <div class="flex items-center gap-2">
+                                <span class="px-2.5 py-0.5 rounded-full bg-purple-500/20 text-purple-300 border border-purple-400/40 text-xs font-semibold">
+                                    ระดับ: ${act.difficulty}
+                                </span>
+                                <span class="px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/40 text-xs font-semibold">
+                                    +${act.points} คะแนน
+                                </span>
+                            </div>
+                            <span class="text-xs sm:text-sm text-slate-300 font-semibold">
+                                ภารกิจย่อยที่ ${this.activeQuestionIdx + 1} / ${activities.length}
+                            </span>
+                        </div>
+
+                        <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden mb-6">
+                            <div class="h-full bg-gradient-to-r from-cyan-400 to-purple-500 transition-all duration-300" style="width: ${progress}%"></div>
+                        </div>
+
+                        <h3 class="text-base sm:text-lg font-bold text-white leading-relaxed mb-5">
+                            ${act.question}
+                        </h3>
+
+                        ${activityBody}
+
+                        <!-- Feedback Banner Area -->
+                        <div id="activity-feedback-box" class="hidden mt-5 p-4 rounded-2xl border text-sm"></div>
+                    </div>
+                </div>
+                `;
+            }
+
+            // Activity Handlers
+            handleMcqChoice(origIdx) {
+                const planet = this.curriculum.planets.find(p => p.id === this.activePlanetId);
+                const act = planet.activities[this.activeQuestionIdx];
+                const isCorrect = origIdx === act.correctIndex;
+
+                // Disable buttons after selection
+                const btns = document.querySelectorAll('#act-mcq-list button');
+                btns.forEach(b => b.disabled = true);
+
+                this.showActivityFeedback(isCorrect, act.points, act.explanation, `${planet.code}: ${planet.thaiTitle}`);
+            }
+
+            selectMatchLeft(leftIdx) {
+                soundEngine.playClick();
+                this.matchingSelection.left = leftIdx;
+                this.render();
+            }
+
+            selectMatchRight(rightPairIdx) {
+                if (this.matchingSelection.left === null) {
+                    this.showToast("กรุณาแตะเลือกหัวข้อทางฝั่งซ้ายก่อน", "warning");
+                    return;
+                }
+                const planet = this.curriculum.planets.find(p => p.id === this.activePlanetId);
+                const act = planet.activities[this.activeQuestionIdx];
+
+                if (this.matchingSelection.left === rightPairIdx) {
+                    soundEngine.playSuccess();
+                    this.matchingSelection.matched.push({ leftIdx: this.matchingSelection.left, rightPairIdx });
+                    this.matchingSelection.left = null;
+                    this.render();
+
+                    // Check if all matched
+                    if (this.matchingSelection.matched.length === act.pairs.length) {
+                        this.showActivityFeedback(true, act.points, act.explanation, `${planet.code}: ${planet.thaiTitle}`);
+                    }
+                } else {
+                    soundEngine.playError();
+                    this.showToast("ยังไม่ตรงคู่กัน ลองพิจารณาความหมายใหม่อีกครั้งนะ!", "error");
+                    this.matchingSelection.left = null;
+                    this.render();
+                }
+            }
+
+            moveSequenceItem(idx, direction) {
+                soundEngine.playClick();
+                const newIdx = idx + direction;
+                if (newIdx < 0 || newIdx >= this.sequenceOrder.length) return;
+                const temp = this.sequenceOrder[idx];
+                this.sequenceOrder[idx] = this.sequenceOrder[newIdx];
+                this.sequenceOrder[newIdx] = temp;
+                this.render();
+            }
+
+            checkSequenceAnswer() {
+                const planet = this.curriculum.planets.find(p => p.id === this.activePlanetId);
+                const act = planet.activities[this.activeQuestionIdx];
+                const isCorrect = this.sequenceOrder.every((item, idx) => item.correctPos === idx);
+                this.showActivityFeedback(isCorrect, act.points, act.explanation, `${planet.code}: ${planet.thaiTitle}`);
+            }
+
+            showActivityFeedback(isCorrect, points, explanation, topicLabel) {
+                const planet = this.curriculum.planets.find(p => p.id === this.activePlanetId);
+                this.planetMaxScore += points;
+
+                // Log question analytics
+                const qKey = `p${planet.id}_q${this.activeQuestionIdx}`;
+                if (!this.student.questionLog) this.student.questionLog = {};
+                this.student.questionLog[qKey] = {
+                    correct: isCorrect,
+                    topic: topicLabel,
+                    questionText: planet.activities[this.activeQuestionIdx].question
+                };
+
+                if (isCorrect) {
+                    this.planetTempScore += points;
+                    soundEngine.playSuccess();
+                } else {
+                    // Partial learning credit (5 pts) for reading explanation, or 0 for wrong
+                    soundEngine.playError();
+                }
+
+                const box = document.getElementById('activity-feedback-box');
+                box.classList.remove('hidden');
+                box.className = `mt-5 p-4 sm:p-5 rounded-2xl border text-sm ${isCorrect ? 'bg-emerald-950/80 border-emerald-400 text-emerald-100' : 'bg-rose-950/80 border-rose-400 text-rose-100'}`;
+                box.innerHTML = `
+                    <div class="font-bold text-base mb-1">
+                        ${isCorrect ? `✅ ถูกต้อง! รับไป +${points} คะแนน` : '❌ ยังไม่ถูกต้อง — มาเรียนรู้เหตุผลกัน!'}
+                    </div>
+                    <p class="leading-relaxed mb-4"><strong>คำอธิบาย:</strong> ${explanation}</p>
+                    <button onclick="app.nextPlanetActivity()" class="px-5 py-2.5 rounded-xl bg-white text-slate-950 font-bold hover:bg-slate-200 transition">
+                        ${this.activeQuestionIdx + 1 < planet.activities.length ? 'ภารกิจย่อยถัดไป →' : 'สรุปผลการพิชิตดาวดวงนี้ 🏆'}
+                    </button>
+                `;
+                box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }
+
+            async nextPlanetActivity() {
+                const planet = this.curriculum.planets.find(p => p.id === this.activePlanetId);
+                this.activeQuestionIdx++;
+                if (this.activeQuestionIdx < planet.activities.length) {
+                    this.prepareCurrentActivity();
+                    this.render();
+                } else {
+                    await this.completePlanet(planet);
+                }
+            }
+
+            async submitCapstone(e) {
+                e.preventDefault();
+                const topic = document.getElementById('cap-topic').value;
+                const appName = document.getElementById('cap-appname').value.trim();
+                const problem = document.getElementById('cap-problem').value.trim();
+                const features = document.getElementById('cap-features').value.trim();
+                const design = document.getElementById('cap-design').value.trim();
+                const testing = document.getElementById('cap-testing').value.trim();
+
+                if (!appName || !problem || !features || !design || !testing) {
+                    this.showToast("กรุณากรอกข้อมูลแนวคิดแอปพลิเคชันให้ครบทุกข้อ", "error");
+                    return;
+                }
+
+                // Evaluate completeness based on meaningful length
+                const totalChars = appName.length + problem.length + features.length + design.length + testing.length;
+                const score = totalChars >= 120 ? 100 : (totalChars >= 60 ? 80 : 60);
+
+                this.planetTempScore = score;
+                this.planetMaxScore = 100;
+                this.student.capstoneProject = {
+                    topic, appName, problem, features, design, testing,
+                    submittedAt: new Date().toISOString()
+                };
+
+                const planet = this.curriculum.planets.find(p => p.id === 5);
+                await this.completePlanet(planet);
+            }
+
+            async completePlanet(planet) {
+                soundEngine.playMissionComplete();
+                const ratio = this.planetMaxScore > 0 ? (this.planetTempScore / this.planetMaxScore) : 1;
+                const starsEarned = ratio >= 0.85 ? 3 : (ratio >= 0.6 ? 2 : 1);
+
+                if (!this.student.completedPlanets) this.student.completedPlanets = [];
+                if (!this.student.completedPlanets.includes(planet.id)) {
+                    this.student.completedPlanets.push(planet.id);
+                }
+
+                if (!this.student.stars) this.student.stars = {};
+                this.student.stars[planet.id] = Math.max(this.student.stars[planet.id] || 0, starsEarned);
+
+                if (!this.student.planetScores) this.student.planetScores = {};
+                this.student.planetScores[planet.id] = Math.max(this.student.planetScores[planet.id] || 0, this.planetTempScore);
+
+                // Recalculate total score
+                const planetsSum = Object.values(this.student.planetScores).reduce((a, b) => a + b, 0);
+                const postBonus = (this.student.postTestScore || 0) * 5;
+                this.student.totalScore = planetsSum + postBonus;
+
+                if (!this.student.badges) this.student.badges = [];
+                const badgeStr = `${planet.badgeIcon} ${planet.badgeName}`;
+                if (!this.student.badges.includes(badgeStr)) {
+                    this.student.badges.push(badgeStr);
+                }
+
+                await this.persistStudent();
+                this.activeStep = 'result';
+                this.render();
+            }
+
+            // =====================================================================
+            // VIEW 6: TEACHER LOGIN & DASHBOARD
+            // =====================================================================
+            viewTeacherLogin() {
+                if (this.isTeacherLoggedIn) {
+                    this.currentView = 'teacher-dashboard';
+                    setTimeout(() => this.renderTeacherDashboard(), 0);
+                    return '<div class="text-center py-12">กำลังโหลดระบบสำหรับครู...</div>';
+                }
+                return `
+                <div class="max-w-md mx-auto py-8">
+                    <div class="space-panel rounded-3xl p-6 sm:p-8 border border-purple-400/40 text-center">
+                        <div class="w-16 h-16 mx-auto mb-3 rounded-2xl bg-purple-500/20 border border-purple-400/50 flex items-center justify-center text-3xl">
+                            👨‍🏫
+                        </div>
+                        <h2 class="text-2xl font-bold text-white">เข้าสู่ระบบสำหรับครูผู้สอน</h2>
+                        <p class="text-xs sm:text-sm text-slate-300 mt-1 mb-6">ป้องกันสิทธิ์การเข้าถึงเพื่อจัดการห้องเรียนและดูผลการประเมิน</p>
+
+                        <form onsubmit="app.handleTeacherLogin(event)" class="space-y-4 text-left">
+                            <div>
+                                <label class="block text-xs font-semibold text-purple-300 mb-1">รหัสผ่านครูผู้สอน (Teacher PIN)</label>
+                                <input type="password" id="teacher-pin-input" required placeholder="กรอกรหัสผ่านครูผู้สอน"
+                                    class="w-full px-4 py-3 rounded-xl bg-slate-900 border border-slate-700 focus:border-purple-400 focus:outline-none text-white text-center tracking-widest text-lg">
+                            </div>
+                            <div class="flex gap-3 pt-2">
+                                <button type="button" onclick="app.navigate('welcome')" class="px-4 py-3 rounded-xl bg-slate-800 text-slate-300 text-sm">
+                                    ยกเลิก
+                                </button>
+                                <button type="submit" class="flex-1 py-3 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-bold shadow-lg">
+                                    เข้าสู่ระบบครู
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+                `;
+            }
+
+            handleTeacherLogin(e) {
+                e.preventDefault();
+                const pin = document.getElementById('teacher-pin-input').value.trim();
+                if (pin === this.teacherPin) {
+                    soundEngine.playSuccess();
+                    this.isTeacherLoggedIn = true;
+                    this.currentView = 'teacher-dashboard';
+                    this.renderTeacherDashboard();
+                } else {
+                    soundEngine.playError();
+                    this.showToast("รหัสผ่านครูไม่ถูกต้อง (หากยังไม่เคยเปลี่ยน ค่าเริ่มต้นคือ 3026)", "error");
+                }
+            }
+
+            renderTeacherDashboard(activeTab = null) {
+                if (activeTab) this.teacherTab = activeTab;
+                if (!this.teacherTab) this.teacherTab = 'classrooms';
+                if (!this.selectedClassFilter) this.selectedClassFilter = 'ALL';
+
+                const container = document.getElementById('app-container');
+                const filteredStudents = this.selectedClassFilter === 'ALL'
+                    ? this.allStudents
+                    : this.allStudents.filter(s => (s.classCode || '') === this.selectedClassFilter);
+
+                // Analytics calculations
+                const count = filteredStudents.length;
+                const scores = filteredStudents.map(s => s.totalScore || 0);
+                const avgScore = count > 0 ? Math.round(scores.reduce((a, b) => a + b, 0) / count) : 0;
+                const maxScore = count > 0 ? Math.max(...scores) : 0;
+                const minScore = count > 0 ? Math.min(...scores) : 0;
+                const incompleteCount = filteredStudents.filter(s => (s.completedPlanets || []).length < 5).length;
+
+                // Planet pass counts
+                const planetStats = [1, 2, 3, 4, 5].map(pid => ({
+                    pid,
+                    passed: filteredStudents.filter(s => (s.completedPlanets || []).includes(pid)).length
+                }));
+
+                // Most missed questions
+                const mistakeCounter = {};
+                filteredStudents.forEach(s => {
+                    if (s.questionLog) {
+                        Object.entries(s.questionLog).forEach(([qKey, info]) => {
+                            if (!mistakeCounter[qKey]) {
+                                mistakeCounter[qKey] = { questionText: info.questionText, topic: info.topic, wrong: 0, total: 0 };
+                            }
+                            mistakeCounter[qKey].total++;
+                            if (!info.correct) mistakeCounter[qKey].wrong++;
+                        });
+                    }
+                });
+                const topMistakes = Object.values(mistakeCounter)
+                    .filter(m => m.wrong > 0)
+                    .sort((a, b) => b.wrong - a.wrong)
+                    .slice(0, 5);
+
+                container.innerHTML = `
+                <div class="space-y-6">
+                    <!-- Teacher Header -->
+                    <div class="space-panel rounded-3xl p-5 sm:p-6 border border-purple-500/40 flex flex-wrap items-center justify-between gap-4">
+                        <div>
+                            <span class="text-xs font-bold text-purple-300 uppercase">👨‍🏫 Teacher Control Center</span>
+                            <h2 class="text-xl sm:text-2xl font-bold text-white">ระบบจัดการชั้นเรียนและวิเคราะห์ผลการเรียนรู้</h2>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <select onchange="app.filterTeacherClass(this.value)" class="px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs sm:text-sm text-cyan-300">
+                                <option value="ALL" ${this.selectedClassFilter === 'ALL' ? 'selected' : ''}>แสดงนักเรียนทุกห้อง (${this.allStudents.length} คน)</option>
+                                ${this.allClassrooms.map(c => `
+                                    <option value="${c.code}" ${this.selectedClassFilter === c.code ? 'selected' : ''}>ห้อง: ${c.name} [${c.code}]</option>
+                                `).join('')}
+                            </select>
+                            <button onclick="app.exportCsvReport()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-bold shadow">
+                                📥 ส่งออกคะแนน (CSV/Excel)
+                            </button>
+                            <button onclick="app.logoutTeacher()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs sm:text-sm">
+                                ออกจากระบบครู
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Navigation Tabs -->
+                    <div class="flex flex-wrap gap-2">
+                        <button onclick="app.renderTeacherDashboard('classrooms')" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition ${this.teacherTab === 'classrooms' ? 'bg-purple-600 text-white' : 'space-panel text-slate-300 hover:text-white'}">
+                            🏫 1. จัดการห้องเรียน
+                        </button>
+                        <button onclick="app.renderTeacherDashboard('students')" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition ${this.teacherTab === 'students' ? 'bg-purple-600 text-white' : 'space-panel text-slate-300 hover:text-white'}">
+                            👥 2. ติดตามนักเรียนรายบุคคล (${count})
+                        </button>
+                        <button onclick="app.renderTeacherDashboard('analytics')" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition ${this.teacherTab === 'analytics' ? 'bg-purple-600 text-white' : 'space-panel text-slate-300 hover:text-white'}">
+                            📊 3. วิเคราะห์ผลการเรียนรู้
+                        </button>
+                        <button onclick="app.renderTeacherDashboard('questions')" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition ${this.teacherTab === 'questions' ? 'bg-purple-600 text-white' : 'space-panel text-slate-300 hover:text-white'}">
+                            📝 4. จัดการคลังข้อสอบ
+                        </button>
+                        <button onclick="app.renderTeacherDashboard('settings')" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition ${this.teacherTab === 'settings' ? 'bg-purple-600 text-white' : 'space-panel text-slate-300 hover:text-white'}">
+                            🔐 5. ตั้งค่ารหัสผ่านครู
+                        </button>
+                    </div>
+
+                    <!-- TAB 1: CLASSROOM MANAGEMENT -->
+                    ${this.teacherTab === 'classrooms' ? `
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        <div class="space-panel rounded-3xl p-5 border border-cyan-500/30">
+                            <h3 class="text-lg font-bold text-cyan-300 mb-4">➕ สร้างห้องเรียนใหม่</h3>
+                            <form onsubmit="app.createClassroom(event)" class="space-y-3 text-sm">
+                                <div>
+                                    <label class="block text-slate-300 mb-1">ชื่อห้องเรียน / รายวิชา</label>
+                                    <input type="text" id="cls-name" required placeholder="เช่น วิทยาการคำนวณ ม.3/1"
+                                        class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white">
+                                </div>
+                                <div>
+                                    <label class="block text-slate-300 mb-1">รหัสเข้าร่วมห้องเรียน (Class Code)</label>
+                                    <input type="text" id="cls-code" required maxlength="10" placeholder="เช่น SCI301"
+                                        class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white uppercase">
+                                </div>
+                                <div>
+                                    <label class="block text-slate-300 mb-1">เวลาทำกิจกรรมที่กำหนด (นาที)</label>
+                                    <input type="number" id="cls-duration" value="25" min="5" max="120"
+                                        class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white">
+                                </div>
+                                <button type="submit" class="w-full py-3 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-bold">
+                                    สร้างห้องเรียนและเปิดรับนักเรียน
+                                </button>
+                            </form>
+                        </div>
+
+                        <div class="lg:col-span-2 space-panel rounded-3xl p-5 border border-slate-700">
+                            <h3 class="text-lg font-bold text-white mb-4">📋 รายการห้องเรียนที่สร้างไว้ (${this.allClassrooms.length})</h3>
+                            ${this.allClassrooms.length === 0 ? `
+                                <p class="text-sm text-slate-400 py-8 text-center">ยังไม่มีห้องเรียนที่สร้างไว้ คุณครูสามารถสร้างห้องเรียนทางซ้ายมือเพื่อแจกรหัสให้นักเรียนเข้าร่วม</p>
+                            ` : `
+                            <div class="space-y-3">
+                                ${this.allClassrooms.map(c => {
+                                    const stuInClass = this.allStudents.filter(s => s.classCode === c.code).length;
+                                    return `
+                                    <div class="p-4 rounded-2xl bg-slate-900/90 border border-slate-700 flex flex-wrap items-center justify-between gap-3">
+                                        <div>
+                                            <div class="flex items-center gap-2">
+                                                <span class="px-2.5 py-0.5 rounded bg-cyan-500/20 text-cyan-300 font-orbitron font-bold text-sm border border-cyan-500/40">${c.code}</span>
+                                                <h4 class="font-bold text-white">${c.name}</h4>
+                                            </div>
+                                            <p class="text-xs text-slate-400 mt-1">
+                                                เวลาที่กำหนด: ${c.duration || 25} นาที | นักเรียนเข้าร่วมแล้ว: <strong class="text-cyan-300">${stuInClass} คน</strong> | 
+                                                สถานะ: <span class="${c.isOpen !== false ? 'text-emerald-400' : 'text-rose-400'}">${c.isOpen !== false ? 'เปิดรับนักเรียน' : 'ปิดรับนักเรียน'}</span>
+                                            </p>
+                                        </div>
+                                        <div class="flex items-center gap-2 text-xs">
+                                            <button onclick="app.toggleClassroomStatus('${c.id}')" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-600">
+                                                ${c.isOpen !== false ? '⏸️ ปิดรับนักเรียน' : '▶️ เปิดรับนักเรียน'}
+                                            </button>
+                                            <button onclick="app.deleteClassroom('${c.id}')" class="px-3 py-2 rounded-lg bg-rose-950/70 hover:bg-rose-900 text-rose-300 border border-rose-700/50">
+                                                🗑️ ลบ
+                                            </button>
+                                        </div>
+                                    </div>
+                                    `;
+                                }).join('')}
+                            </div>
+                            `}
+                        </div>
+                    </div>
+                    ` : ''}
+
+                    <!-- TAB 2: STUDENT TRACKING -->
+                    ${this.teacherTab === 'students' ? `
+                    <div class="space-panel rounded-3xl p-5 border border-slate-700 overflow-x-auto">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                            <h3 class="text-lg font-bold text-white">👥 รายชื่อและความก้าวหน้าของนักเรียน (${count} คน)</h3>
+                            <span class="text-xs text-amber-300">ยังทำภารกิจไม่ครบ 5 ดาว: <strong>${incompleteCount} คน</strong></span>
+                        </div>
+                        ${count === 0 ? `
+                            <p class="text-sm text-slate-400 py-8 text-center">ยังไม่มีข้อมูลนักเรียนในกลุ่มที่เลือก</p>
+                        ` : `
+                        <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                            <thead>
+                                <tr class="border-b border-slate-700 text-slate-300">
+                                    <th class="py-3 px-3">ชื่อนักเรียน</th>
+                                    <th class="py-3 px-2">ชั้น/ห้อง</th>
+                                    <th class="py-3 px-2">รหัสห้อง</th>
+                                    <th class="py-3 px-2 text-center">ก่อนเรียน</th>
+                                    <th class="py-3 px-2 text-center">หลังเรียน</th>
+                                    <th class="py-3 px-2 text-center">ดาวเคราะห์ที่ผ่าน</th>
+                                    <th class="py-3 px-2 text-center">คะแนนรวม</th>
+                                    <th class="py-3 px-2 text-right">ผลงานภารกิจ 5</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-800">
+                                ${filteredStudents.map(s => `
+                                    <tr class="hover:bg-slate-800/50">
+                                        <td class="py-3 px-3 font-medium text-white">${s.name}</td>
+                                        <td class="py-3 px-2 text-slate-300">${s.grade} ${s.room}</td>
+                                        <td class="py-3 px-2 text-cyan-300">${s.classCode || '-'}</td>
+                                        <td class="py-3 px-2 text-center">${s.preTestScore !== null && s.preTestScore !== undefined ? s.preTestScore + '/10' : '-'}</td>
+                                        <td class="py-3 px-2 text-center font-bold text-emerald-300">${s.postTestScore !== null && s.postTestScore !== undefined ? s.postTestScore + '/10' : '-'}</td>
+                                        <td class="py-3 px-2 text-center">
+                                            ${[1,2,3,4,5].map(pid => `<span class="inline-block w-5 h-5 rounded text-[11px] leading-5 mx-0.5 ${(s.completedPlanets||[]).includes(pid) ? 'bg-emerald-500 text-slate-950 font-bold' : 'bg-slate-800 text-slate-500'}">${pid}</span>`).join('')}
+                                        </td>
+                                        <td class="py-3 px-2 text-center font-bold text-amber-400">${s.totalScore || 0}</td>
+                                        <td class="py-3 px-2 text-right">
+                                            ${s.capstoneProject ? `<button onclick="app.viewStudentCapstone('${s.id}')" class="px-2.5 py-1 rounded bg-purple-600/40 hover:bg-purple-600 text-purple-200 text-xs border border-purple-400/40">ดูแนวคิดแอป</button>` : '<span class="text-slate-500 text-xs">ยังไม่ส่ง</span>'}
+                                        </td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                        `}
+                    </div>
+                    ` : ''}
+
+                    <!-- TAB 3: LEARNING ANALYTICS -->
+                    ${this.teacherTab === 'analytics' ? `
+                    <div class="space-y-6">
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                            <div class="space-panel p-4 rounded-2xl text-center">
+                                <div class="text-xs text-slate-400">คะแนนเฉลี่ยของห้อง</div>
+                                <div class="text-2xl font-extrabold text-cyan-300 mt-1">${avgScore}</div>
+                            </div>
+                            <div class="space-panel p-4 rounded-2xl text-center">
+                                <div class="text-xs text-slate-400">คะแนนสูงสุด</div>
+                                <div class="text-2xl font-extrabold text-emerald-400 mt-1">${maxScore}</div>
+                            </div>
+                            <div class="space-panel p-4 rounded-2xl text-center">
+                                <div class="text-xs text-slate-400">คะแนนต่ำสุด</div>
+                                <div class="text-2xl font-extrabold text-amber-400 mt-1">${minScore}</div>
+                            </div>
+                            <div class="space-panel p-4 rounded-2xl text-center">
+                                <div class="text-xs text-slate-400">ยังไม่เสร็จสิ้นภารกิจ</div>
+                                <div class="text-2xl font-extrabold text-rose-400 mt-1">${incompleteCount} คน</div>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                            <!-- Planet Completion Chart -->
+                            <div class="space-panel rounded-3xl p-5 border border-slate-700">
+                                <h4 class="font-bold text-white mb-4">📈 จำนวนผู้ผ่านแต่ละภารกิจ (แยกตามจุดประสงค์การเรียนรู้)</h4>
+                                <div class="space-y-3">
+                                    ${planetStats.map(ps => {
+                                        const pInfo = this.curriculum.planets.find(p => p.id === ps.pid);
+                                        const pct = count > 0 ? Math.round((ps.passed / count) * 100) : 0;
+                                        return `
+                                        <div>
+                                            <div class="flex justify-between text-xs mb-1">
+                                                <span class="text-slate-200">ดาว ${ps.pid}: ${pInfo.thaiTitle}</span>
+                                                <span class="text-cyan-300 font-bold">${ps.passed}/${count} คน (${pct}%)</span>
+                                            </div>
+                                            <div class="w-full h-3 bg-slate-900 rounded-full overflow-hidden">
+                                                <div class="h-full bg-gradient-to-r from-cyan-400 to-blue-500" style="width: ${pct}%"></div>
+                                            </div>
+                                        </div>
+                                        `;
+                                    }).join('')}
+                                </div>
+                            </div>
+
+                            <!-- Most Missed Questions -->
+                            <div class="space-panel rounded-3xl p-5 border border-slate-700">
+                                <h4 class="font-bold text-white mb-4">⚠️ หัวข้อ/ข้อคำถามที่นักเรียนตอบผิดบ่อย (เพื่อนำไปอภิปรายสรุป)</h4>
+                                ${topMistakes.length === 0 ? `
+                                    <p class="text-sm text-slate-400 py-6 text-center">ยังไม่มีสถิติข้อคำถามที่ตอบผิด</p>
+                                ` : `
+                                <div class="space-y-3 text-xs sm:text-sm">
+                                    ${topMistakes.map(m => `
+                                        <div class="p-3 rounded-xl bg-rose-950/30 border border-rose-500/30">
+                                            <div class="flex justify-between text-rose-300 font-bold mb-1">
+                                                <span>${m.topic}</span>
+                                                <span>ผิด ${m.wrong} จาก ${m.total} ครั้ง</span>
+                                            </div>
+                                            <p class="text-slate-200">${m.questionText}</p>
+                                        </div>
+                                    `).join('')}
+                                </div>
+                                `}
+                            </div>
+                        </div>
+                    </div>
+                    ` : ''}
+
+                    <!-- TAB 4: QUESTION BANK MANAGEMENT -->
+                    ${this.teacherTab === 'questions' ? `
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        <div class="space-panel rounded-3xl p-5 border border-cyan-500/30">
+                            <h4 class="font-bold text-cyan-300 mb-3">➕ เพิ่มข้อคำถามปรนัยในภารกิจ</h4>
+                            <form onsubmit="app.addTeacherQuestion(event)" class="space-y-3 text-xs sm:text-sm">
+                                <div>
+                                    <label class="block text-slate-300 mb-1">เลือกดาวเคราะห์ / ชุดข้อสอบ</label>
+                                    <select id="tq-planet" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white">
+                                        <option value="1">ดาว 1: PROBLEM PLANET</option>
+                                        <option value="2">ดาว 2: DESIGN PLANET</option>
+                                        <option value="3">ดาว 3: DEVELOPER PLANET</option>
+                                        <option value="4">ดาว 4: TESTING PLANET</option>
+                                        <option value="pre">แบบทดสอบก่อนเรียน (Pre-test)</option>
+                                        <option value="post">แบบทดสอบหลังเรียน (Post-test)</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-slate-300 mb-1">คำถาม</label>
+                                    <textarea id="tq-question" rows="2" required class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white"></textarea>
+                                </div>
+                                <div>
+                                    <label class="block text-emerald-300 mb-1">ตัวเลือกที่ 1 (คำตอบที่ถูกต้อง)</label>
+                                    <input type="text" id="tq-opt0" required class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-emerald-700/60 text-white">
+                                </div>
+                                <div>
+                                    <label class="block text-slate-300 mb-1">ตัวเลือกที่ 2 (ตัวลวง)</label>
+                                    <input type="text" id="tq-opt1" required class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white">
+                                </div>
+                                <div>
+                                    <label class="block text-slate-300 mb-1">ตัวเลือกที่ 3 (ตัวลวง)</label>
+                                    <input type="text" id="tq-opt2" required class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white">
+                                </div>
+                                <div>
+                                    <label class="block text-slate-300 mb-1">ตัวเลือกที่ 4 (ตัวลวง)</label>
+                                    <input type="text" id="tq-opt3" required class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white">
+                                </div>
+                                <div>
+                                    <label class="block text-cyan-300 mb-1">คำอธิบายเฉลย</label>
+                                    <input type="text" id="tq-exp" required class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white">
+                                </div>
+                                <div class="grid grid-cols-2 gap-2">
+                                    <div>
+                                        <label class="block text-slate-300 mb-1">ความยาก</label>
+                                        <select id="tq-diff" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white">
+                                            <option value="ง่าย">ง่าย</option>
+                                            <option value="ปานกลาง" selected>ปานกลาง</option>
+                                            <option value="ท้าทาย">ท้าทาย</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label class="block text-slate-300 mb-1">คะแนน</label>
+                                        <input type="number" id="tq-pts" value="20" min="5" max="100" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white">
+                                    </div>
+                                </div>
+                                <button type="submit" class="w-full py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-bold">
+                                    บันทึกคำถามลงคลังข้อสอบ
+                                </button>
+                            </form>
+                        </div>
+
+                        <div class="lg:col-span-2 space-panel rounded-3xl p-5 border border-slate-700 max-h-[75vh] overflow-y-auto">
+                            <h4 class="font-bold text-white mb-4">📚 คลังข้อสอบทั้งหมดในระบบ</h4>
+                            <div class="space-y-4 text-xs sm:text-sm">
+                                ${this.curriculum.planets.filter(p => !p.isCapstone).map(p => `
+                                    <div class="p-3.5 rounded-2xl bg-slate-900/90 border border-slate-700">
+                                        <h5 class="font-bold text-cyan-300 mb-2">${p.code} (${p.activities.length} กิจกรรม)</h5>
+                                        <div class="space-y-2">
+                                            ${p.activities.map((a, idx) => `
+                                                <div class="p-2.5 rounded-xl bg-slate-950/70 flex justify-between items-start gap-2">
+                                                    <div>
+                                                        <span class="text-purple-300 font-semibold">[${a.type.toUpperCase()} | ${a.difficulty}]</span>
+                                                        <span class="text-slate-200">${a.question}</span>
+                                                    </div>
+                                                    ${p.activities.length > 1 ? `
+                                                    <button onclick="app.deletePlanetQuestion(${p.id}, ${idx})" class="text-rose-400 hover:text-rose-300 px-2 py-1 shrink-0" title="ลบข้อนี้">
+                                                        🗑️
+                                                    </button>` : ''}
+                                                </div>
+                                            `).join('')}
+                                        </div>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                    </div>
+                    ` : ''}
+
+                    <!-- TAB 5: TEACHER SECURITY SETTINGS -->
+                    ${this.teacherTab === 'settings' ? `
+                    <div class="max-w-lg space-panel rounded-3xl p-6 border border-purple-500/40">
+                        <h3 class="text-lg font-bold text-purple-300 mb-2">🔐 ตั้งค่ารหัสผ่านสำหรับครูผู้สอน (Teacher PIN)</h3>
+                        <p class="text-xs sm:text-sm text-slate-300 mb-4">คุณครูสามารถกำหนดรหัสผ่านส่วนตัวเพื่อป้องกันไม่ให้นักเรียนเข้าถึงหน้าจัดการห้องเรียนและเฉลยข้อสอบ</p>
+                        <form onsubmit="app.updateTeacherPin(event)" class="space-y-4 text-sm">
+                            <div>
+                                <label class="block text-slate-300 mb-1">รหัสผ่านใหม่ (ตัวเลขหรือตัวอักษร 4–12 ตัว)</label>
+                                <input type="text" id="new-teacher-pin" required minlength="4" maxlength="12" placeholder="ระบุรหัสผ่านใหม่"
+                                    class="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white">
+                            </div>
+                            <div>
+                                <label class="block text-slate-300 mb-1">ยืนยันรหัสผ่านใหม่อีกครั้ง</label>
+                                <input type="text" id="confirm-teacher-pin" required minlength="4" maxlength="12" placeholder="ระบุรหัสผ่านใหม่อีกครั้ง"
+                                    class="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white">
+                            </div>
+                            <button type="submit" class="w-full py-3 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-bold shadow">
+                                บันทึกรหัสผ่านใหม่
+                            </button>
+                        </form>
+                    </div>
+                    ` : ''}
+                </div>
+                `;
+            }
+
+            async updateTeacherPin(e) {
+                e.preventDefault();
+                const newPin = document.getElementById('new-teacher-pin').value.trim();
+                const confirmPin = document.getElementById('confirm-teacher-pin').value.trim();
+
+                if (newPin.length < 4) {
+                    this.showToast("รหัสผ่านต้องมีความยาวอย่างน้อย 4 ตัวอักษร", "error");
+                    return;
+                }
+                if (newPin !== confirmPin) {
+                    this.showToast("รหัสผ่านทั้งสองช่องไม่ตรงกัน กรุณาตรวจสอบอีกครั้ง", "error");
+                    return;
+                }
+
+                this.teacherPin = newPin;
+                try { localStorage.setItem('sm3_teacher_pin', newPin); } catch (err) {}
+                await this.persistCurriculum();
+                if (typeof window.google !== 'undefined' && window.google.script && window.google.script.run) {
+                    window.google.script.run.updateTeacherPinSetting(newPin);
+                }
+                soundEngine.playSuccess();
+                this.showToast("เปลี่ยนรหัสผ่านครูผู้สอนเรียบร้อยแล้ว!", "success");
+                document.getElementById('new-teacher-pin').value = '';
+                document.getElementById('confirm-teacher-pin').value = '';
+            }
+
+            filterTeacherClass(code) {
+                this.selectedClassFilter = code;
+                this.renderTeacherDashboard();
+            }
+
+            logoutTeacher() {
+                this.isTeacherLoggedIn = false;
+                this.navigate('welcome');
+            }
+
+            async createClassroom(e) {
+                e.preventDefault();
+                const name = document.getElementById('cls-name').value.trim();
+                const code = document.getElementById('cls-code').value.trim().toUpperCase();
+                const duration = parseInt(document.getElementById('cls-duration').value, 10) || 25;
+
+                if (this.allClassrooms.some(c => c.code === code)) {
+                    this.showToast("รหัสห้องเรียนนี้มีอยู่แล้ว กรุณาใช้รหัสอื่น", "error");
+                    return;
+                }
+
+                const newClass = {
+                    id: 'cls_' + Date.now(),
+                    name,
+                    code,
+                    duration,
+                    isOpen: true,
+                    createdAt: new Date().toISOString()
+                };
+
+                this.allClassrooms.push(newClass);
+                this.saveLocalData();
+
+                if (this.isOnlineDb && this.user) {
+                    try {
+                        await setDoc(doc(this.db, 'artifacts', this.appId, 'public', 'data', 'classrooms', newClass.id), newClass);
+                    } catch (err) {
+                        console.error(err);
+                    }
+                }
+                if (typeof window.google !== 'undefined' && window.google.script && window.google.script.run) {
+                    window.google.script.run.saveClassroomRecord(newClass);
+                }
+
+                soundEngine.playSuccess();
+                this.showToast(`สร้างห้องเรียน "${name}" (รหัส: ${code}) สำเร็จ!`, "success");
+                this.renderTeacherDashboard();
+            }
+
+            async toggleClassroomStatus(clsId) {
+                const cls = this.allClassrooms.find(c => c.id === clsId);
+                if (!cls) return;
+                cls.isOpen = cls.isOpen === false ? true : false;
+                this.saveLocalData();
+                if (this.isOnlineDb && this.user) {
+                    try {
+                        await updateDoc(doc(this.db, 'artifacts', this.appId, 'public', 'data', 'classrooms', clsId), { isOpen: cls.isOpen });
+                    } catch (e) {}
+                }
+                this.renderTeacherDashboard();
+            }
+
+            async deleteClassroom(clsId) {
+                this.allClassrooms = this.allClassrooms.filter(c => c.id !== clsId);
+                this.saveLocalData();
+                if (this.isOnlineDb && this.user) {
+                    try {
+                        await deleteDoc(doc(this.db, 'artifacts', this.appId, 'public', 'data', 'classrooms', clsId));
+                    } catch (e) {}
+                }
+                this.showToast("ลบห้องเรียนเรียบร้อยแล้ว", "info");
+                this.renderTeacherDashboard();
+            }
+
+            async addTeacherQuestion(e) {
+                e.preventDefault();
+                const target = document.getElementById('tq-planet').value;
+                const question = document.getElementById('tq-question').value.trim();
+                const options = [
+                    document.getElementById('tq-opt0').value.trim(),
+                    document.getElementById('tq-opt1').value.trim(),
+                    document.getElementById('tq-opt2').value.trim(),
+                    document.getElementById('tq-opt3').value.trim()
+                ];
+                const explanation = document.getElementById('tq-exp').value.trim();
+                const difficulty = document.getElementById('tq-diff').value;
+                const points = parseInt(document.getElementById('tq-pts').value, 10) || 20;
+
+                if (target === 'pre' || target === 'post') {
+                    const list = target === 'pre' ? this.curriculum.preTest : this.curriculum.postTest;
+                    list.push({
+                        id: `${target}_${Date.now()}`,
+                        question,
+                        options,
+                        correctIndex: 0,
+                        explanation
+                    });
+                } else {
+                    const pId = parseInt(target, 10);
+                    const planet = this.curriculum.planets.find(p => p.id === pId);
+                    if (planet) {
+                        planet.activities.push({
+                            type: "mcq",
+                            difficulty,
+                            points,
+                            question,
+                            options,
+                            correctIndex: 0,
+                            explanation
+                        });
+                    }
+                }
+
+                await this.persistCurriculum();
+                soundEngine.playSuccess();
+                this.showToast("เพิ่มคำถามใหม่ลงในระบบเรียบร้อย!", "success");
+                this.renderTeacherDashboard();
+            }
+
+            async deletePlanetQuestion(planetId, qIdx) {
+                const planet = this.curriculum.planets.find(p => p.id === planetId);
+                if (planet && planet.activities.length > 1) {
+                    planet.activities.splice(qIdx, 1);
+                    await this.persistCurriculum();
+                    this.showToast("ลบคำถามออกจากชุดภารกิจแล้ว", "info");
+                    this.renderTeacherDashboard();
+                }
+            }
+
+            viewStudentCapstone(studentId) {
+                const s = this.allStudents.find(st => st.id === studentId);
+                if (!s || !s.capstoneProject) return;
+                const cp = s.capstoneProject;
+                const overlay = document.getElementById('modal-overlay');
+                const content = document.getElementById('modal-content');
+                overlay.classList.remove('hidden');
+                overlay.classList.add('flex');
+                content.innerHTML = `
+                    <div class="flex justify-between items-center border-b border-slate-700 pb-3 mb-4">
+                        <h3 class="text-lg font-bold text-purple-300">👑 ผลงานออกแบบแอปพลิเคชัน : ${s.name} (${s.grade} ${s.room})</h3>
+                        <button onclick="app.closeModal()" class="p-2 text-slate-400 hover:text-white rounded-lg bg-slate-800">✕</button>
+                    </div>
+                    <div class="space-y-3 text-sm text-slate-200 max-h-[70vh] overflow-y-auto pr-2">
+                        <p><strong class="text-cyan-300">หัวข้อ:</strong> ${cp.topic}</p>
+                        <p><strong class="text-cyan-300">ชื่อแอปพลิเคชัน:</strong> ${cp.appName}</p>
+                        <div class="p-3 rounded-xl bg-slate-900 border border-slate-700">
+                            <strong class="text-amber-300">ปัญหาและกลุ่มเป้าหมาย:</strong><br>${cp.problem}
+                        </div>
+                        <div class="p-3 rounded-xl bg-slate-900 border border-slate-700">
+                            <strong class="text-amber-300">ความสามารถหลักและข้อมูลนำเข้า:</strong><br>${cp.features}
+                        </div>
+                        <div class="p-3 rounded-xl bg-slate-900 border border-slate-700">
+                            <strong class="text-amber-300">การออกแบบหน้าจอและขั้นตอนการทำงาน:</strong><br>${cp.design}
+                        </div>
+                        <div class="p-3 rounded-xl bg-slate-900 border border-slate-700">
+                            <strong class="text-amber-300">แผนการพัฒนาและการทดสอบ:</strong><br>${cp.testing}
+                        </div>
+                    </div>
+                    <div class="mt-4 text-right">
+                        <button onclick="app.closeModal()" class="px-5 py-2 rounded-xl bg-purple-600 text-white font-semibold">ปิดหน้าต่าง</button>
+                    </div>
+                `;
+            }
+
+            exportCsvReport() {
+                const filtered = this.selectedClassFilter === 'ALL'
+                    ? this.allStudents
+                    : this.allStudents.filter(s => (s.classCode || '') === this.selectedClassFilter);
+
+                if (filtered.length === 0) {
+                    this.showToast("ไม่มีข้อมูลนักเรียนสำหรับส่งออก", "warning");
+                    return;
+                }
+
+                // UTF-8 BOM for Thai Excel compatibility
+                let csv = "\uFEFFชื่อนักเรียน,ระดับชั้น,ห้องเรียน,รหัสห้องเรียน,คะแนนก่อนเรียน(10),คะแนนหลังเรียน(10),ดาว1,ดาว2,ดาว3,ดาว4,ดาว5,คะแนนรวม,จำนวนดาวรวม,ชื่อแอปภารกิจสุดท้าย\n";
+                filtered.forEach(s => {
+                    const ps = s.planetScores || {};
+                    const totalStars = Object.values(s.stars || {}).reduce((a, b) => a + b, 0);
+                    const appTitle = s.capstoneProject ? `"${s.capstoneProject.appName.replace(/"/g, '""')}"` : "-";
+                    csv += `"${s.name}","${s.grade}","${s.room}","${s.classCode || '-'}",${s.preTestScore ?? '-'},${s.postTestScore ?? '-'},${ps[1] || 0},${ps[2] || 0},${ps[3] || 0},${ps[4] || 0},${ps[5] || 0},${s.totalScore || 0},${totalStars},${appTitle}\n`;
+                });
+
+                const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = `SPACE_MISSION_3_Report_${this.selectedClassFilter}_${new Date().toISOString().slice(0,10)}.csv`;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                URL.revokeObjectURL(url);
+                this.showToast("ดาวน์โหลดไฟล์รายงานคะแนน CSV เรียบร้อยแล้ว!", "success");
+            }
+
+            // =====================================================================
+            // ANIMATED STARFIELD BACKGROUND
+            // =====================================================================
+            initStarfield() {
+                const canvas = document.getElementById('starfield-canvas');
+                const ctx = canvas.getContext('2d');
+                let stars = [];
+
+                const resize = () => {
+                    canvas.width = window.innerWidth;
+                    canvas.height = window.innerHeight;
+                    stars = Array.from({ length: 120 }, () => ({
+                        x: Math.random() * canvas.width,
+                        y: Math.random() * canvas.height,
+                        r: Math.random() * 1.6 + 0.3,
+                        speed: Math.random() * 0.35 + 0.08,
+                        alpha: Math.random() * 0.8 + 0.2
+                    }));
+                };
+                window.addEventListener('resize', resize);
+                resize();
+
+                const draw = () => {
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                    // Subtle nebula gradient
+                    const grad = ctx.createRadialGradient(canvas.width * 0.2, canvas.height * 0.2, 50, canvas.width * 0.5, canvas.height * 0.5, canvas.width * 0.8);
+                    grad.addColorStop(0, 'rgba(30, 27, 75, 0.35)');
+                    grad.addColorStop(0.5, 'rgba(15, 23, 42, 0.2)');
+                    grad.addColorStop(1, 'rgba(5, 8, 22, 0)');
+                    ctx.fillStyle = grad;
+                    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+                    stars.forEach(s => {
+                        s.y += s.speed;
+                        if (s.y > canvas.height) {
+                            s.y = 0;
+                            s.x = Math.random() * canvas.width;
+                        }
+                        ctx.beginPath();
+                        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+                        ctx.fillStyle = `rgba(186, 230, 253, ${s.alpha})`;
+                        ctx.fill();
+                    });
+                    requestAnimationFrame(draw);
+                };
+                draw();
+            }
+        }
+
+        window.app = new AppController();
+        window.addEventListener('load', () => {
+            window.app.init();
+        });
+    </script>
+</body>
+</html>
